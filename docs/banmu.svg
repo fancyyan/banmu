@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="392" viewBox="0 0 1280 392" role="img" aria-labelledby="title desc">
+  <title id="title">伴幕 Banmu</title>
+  <desc id="desc">一台电视在播放月光下的群山，画面下方叠加了独立的中文字幕。</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".2">
+      <stop stop-color="#0a1324"/><stop offset="1" stop-color="#142b46"/>
+    </linearGradient>
+    <linearGradient id="sky" x2=".15" y2="1">
+      <stop stop-color="#16284a"/><stop offset=".52" stop-color="#417692"/><stop offset=".82" stop-color="#f5b990"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#fff8cf" stop-opacity=".34"/><stop offset="1" stop-color="#fff8cf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#142739" stop-opacity="0"/><stop offset="1" stop-color="#071321"/>
+    </linearGradient>
+    <clipPath id="screen"><rect x="652" y="51" width="548" height="282" rx="10"/></clipPath>
+    <style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+  </defs>
+  <rect width="1280" height="392" rx="22" fill="url(#bg)"/>
+  <g transform="translate(76,79) scale(.86)" fill="#7df2c5">
+    <path fill-rule="evenodd" d="M0 0H68V43H42L28 56V43H0Z M10 19H34V25H10Z M39 19H58V25H39Z M10 30H47V36H10Z"/>
+  </g>
+  <text x="153" y="111" fill="#91f3cf" font-size="21" letter-spacing="5.5" font-weight="650">BANMU</text>
+  <text x="69" y="218" fill="#f6f9ff" font-size="84" font-weight="750" letter-spacing="5">伴幕</text>
+  <text x="76" y="278" fill="#d4e1ef" font-size="29" font-weight="500">在 Apple TV 看原片，在电视上叠字幕</text>
+  <text x="77" y="322" fill="#92acc6" font-size="17" letter-spacing="2">APPLE TV  ·  MAC  ·  ANDROID TV</text>
+  <g stroke-linecap="round">
+    <path d="M742 324l-32 30m400-30 32 30" stroke="#718ba5" stroke-width="8"/>
+    <rect x="642" y="41" width="568" height="302" rx="18" fill="#081321" stroke="#55738f" stroke-width="2"/>
+    <g clip-path="url(#screen)">
+      <rect x="652" y="51" width="548" height="282" fill="url(#sky)"/>
+      <g fill="#fff" opacity=".8">
+        <circle cx="712" cy="112" r="1.4"/><circle cx="752" cy="84" r="1.1"/><circle cx="808" cy="125" r="1.4"/>
+        <circle cx="881" cy="99" r="1.1"/><circle cx="953" cy="76" r="1.5"/><circle cx="994" cy="130" r="1"/>
+        <circle cx="1160" cy="99" r="1"/><circle cx="1121" cy="70" r="1.4"/><circle cx="840" cy="82" r="1"/>
+      </g>
+      <path d="M865 75l-88 37" stroke="#e3f8ff" opacity=".6"/>
+      <circle cx="1061" cy="124" r="104" fill="url(#halo)"/>
+      <circle cx="1061" cy="124" r="31" fill="#fff3cf"/>
+      <path d="M652 213l80-37 44 18 59-21 42 15 44-28 58 33 28-8 43 21 83-32 67 14v146H652" fill="#738991"/>
+      <path d="M652 147l57 21 63 51 59-19 51 21 37-10 46 19 49-11 101-30 85-57v201H652" fill="#385970"/>
+      <path d="M652 186l83 35 42 6 43 23 39-6 103 19 50-21 33 1 42-24 55-12 58-28v154H652" fill="#1b364d"/>
+      <rect x="652" y="189" width="548" height="144" fill="url(#dusk)"/>
+      <rect x="769" y="254" width="314" height="43" rx="7" fill="#061224" opacity=".78"/>
+      <text x="926" y="284" text-anchor="middle" fill="white" font-weight="550" font-size="23">翻过这座山，就能看见海。</text>
+      <path d="M682 316H1170" stroke="#ffffff" stroke-opacity=".24" stroke-width="3"/>
+      <path d="M682 316H850" stroke="#7df2c5" stroke-width="3"/>
+      <circle cx="850" cy="316" r="4" fill="#7df2c5"/>
+    </g>
+  </g>
+</svg>

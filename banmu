@@ -1,0 +1,60 @@
+#!/bin/bash
+set -eu
+umask 077
+cd -- "$(dirname -- "$0")"
+root="$(pwd -P)"
+state="${BANMU_HOME:-$HOME/Library/Application Support/BanmuPublic}"
+cmd="${1:-help}"
+case "$cmd" in
+  help|-h|--help)
+    cat <<'EOF'
+伴幕 · macOS 控制器
+  ./banmu setup       配对两台设备，安装或更新登录时启动的后台服务
+  ./banmu start       恢复登录启动并启动服务
+  ./banmu stop        停止服务并暂停登录启动
+  ./banmu status      查看状态和字幕库位置
+  ./banmu run         前台同步，先 stop，按 Ctrl-C 退出
+  ./banmu download    搜索并下载字幕到本机字幕库
+  ./banmu uninstall   注销服务并移除程序，保留字幕、配置和钥匙串配对记录
+  ./banmu test        在隔离环境运行模拟测试
+EOF
+    exit 0 ;;
+  setup|start|stop|status|uninstall|run|download|test) ;;
+  *) echo '未知命令，请运行 ./banmu help' >&2; exit 2 ;;
+esac
+unset PYTHONPATH PYTHONHOME
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+if [[ "$cmd" == test ]]; then
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/banmu-test.XXXXXXXX")"
+  trap 'rm -rf -- "$tmp"' EXIT
+  export BANMU_HOME="$tmp"
+  state="$tmp"
+elif [[ "$(uname -s)" != Darwin || -n "${BANMU_HOME+x}" ]]; then
+  echo '设备管理仅支持标准 macOS 用户环境。隔离测试请用 ./banmu test。' >&2; exit 1
+fi
+venv="$state/venv"
+py="$venv/bin/python"
+if [[ "$cmd" == setup || "$cmd" == test ]]; then
+  mkdir -p "$state"
+  if command -v uv >/dev/null; then
+    if [[ ! -x "$py" ]]; then uv venv --python 3.12 "$venv"; fi
+    uv pip install --python "$py" -r "$root/sync/requirements.txt"
+  elif command -v python3.12 >/dev/null; then
+    if [[ ! -x "$py" ]]; then python3.12 -m venv "$venv"; fi
+    "$py" -m pip install -r "$root/sync/requirements.txt"
+  else
+    echo '请先安装 uv 或 Python 3.12，再运行此命令。' >&2; exit 1
+  fi
+fi
+if [[ "$cmd" == test ]]; then
+  cd "$root/sync"
+  "$py" -B -m unittest discover -v
+  exit
+fi
+if [[ ! -x "$py" ]]; then
+  if [[ "$cmd" == status || "$cmd" == stop || "$cmd" == uninstall ]]; then
+    echo '伴幕未安装。'; exit
+  fi
+  echo '请先运行 ./banmu setup。' >&2; exit 1
+fi
+exec "$py" -B "$root/sync/manage.py" "$cmd"

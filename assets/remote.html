@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="same-origin">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#11142a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>伴幕 · 字幕遥控</title>
+<style>
+*{box-sizing:border-box}
+:root{--mint:#80f1cf;--sub:#b7bedb;--rim:#373d60;--ink:#f6f7ff}
+body{margin:0;background:linear-gradient(160deg,#1c2041,#0c0f21 75%);min-height:100vh;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:550px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}
+header,.row,.clock,.title{display:flex;align-items:center;gap:9px}
+header,.clock,.title{justify-content:space-between}
+h1{display:flex;gap:10px;align-items:center;margin:0;font-size:24px;letter-spacing:2px}
+svg{color:var(--mint);width:34px;height:34px}
+h2{font-size:16px;margin:0}
+section{background:#1b1f3a;border:1px solid var(--rim);border-radius:19px;padding:16px;margin:12px 0}
+p,small,footer{color:var(--sub);font-size:14px}
+p{margin:6px 0 14px}
+footer{text-align:center;padding:6px}
+button,input{font:inherit;color:inherit;border:1px solid #41486e;border-radius:13px;min-width:0;min-height:48px;padding:10px 8px}
+button{cursor:pointer;background:#2b3157;font-weight:600;touch-action:manipulation}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+button:active{background:#424b7b}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+input{background:#10132b;flex:1;padding-left:13px;font-variant-numeric:tabular-nums}
+input::placeholder{color:#9aa4cb}
+.primary{background:var(--mint);color:#0b2932;border-color:transparent}
+.primary:active{background:#53c5ac}
+.row>*{flex:1}
+.row+.row,.row+form{margin-top:10px}
+form.row button{flex:0 0 26%}
+.small{background:transparent;color:var(--sub);font-size:14px;border:none;min-height:44px;padding:7px}
+#pin{letter-spacing:3px;font-size:18px}
+#notice{font-size:14px;color:#ffbcac;margin-top:8px;overflow-wrap:anywhere}
+#notice:empty{display:none}
+#label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#state{color:var(--mint);flex:none}
+.clock{margin-top:6px;font-variant-numeric:tabular-nums;align-items:baseline}
+.clock strong{font-size:clamp(28px,8vw,40px);letter-spacing:1px;font-weight:600}
+.clock small{font-size:17px}
+progress{width:100%;height:6px;display:block;margin:2px 0 19px;accent-color:var(--mint);border:0;border-radius:9px;overflow:hidden;background:#383f65}
+progress::-webkit-progress-bar{background:#383f65}
+progress::-webkit-progress-value{background:var(--mint)}
+.big button{font-size:19px;min-height:58px}
+.adjust{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.adjust h2{margin-bottom:10px}
+.adjust button{font-size:19px}
+#status{color:var(--mint);font-size:14px}
+#now{background:linear-gradient(135deg,#19383e,#17243d 82%);border-color:#315659}
+#now h2{font-size:20px}
+#mac{color:#ffce98;font-size:14px}
+#mac.ready{color:var(--mint)}
+#mac:before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor;vertical-align:2px}
+#sync,#current{overflow-wrap:anywhere}
+#sync{color:var(--ink);margin:9px 0 2px}
+#current{display:block;margin:0 0 14px}
+#now progress{margin-bottom:10px}
+#now button{border-color:#48617a;background:#ffffff0b}
+#now button:active{background:#ffffff20}
+fieldset{border:none;padding:0;margin:0;min-width:0}
+.matches{max-height:270px;overflow:auto;overscroll-behavior:contain}
+.matches button{display:flex;width:100%;align-items:center;gap:9px;margin-top:9px;padding:11px 12px;text-align:left;font-size:15px;font-weight:500}
+.matches button:after{content:'›';color:var(--mint);font-size:23px;line-height:1;margin-left:auto}
+.matches span{overflow-wrap:anywhere;min-width:0}
+.matches button:before{content:attr(data-number);font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+details{margin-top:15px;border-top:1px solid var(--rim);padding-top:6px}
+summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
+#fileHint{margin:0;flex:1}
+#reload{flex:none;color:var(--mint)}
+#nudge button{white-space:nowrap;padding:10px 2px;font-variant-numeric:tabular-nums}
+#follow small{line-height:1.45}
+[hidden]{display:none!important}
+@media(max-width:360px){main{padding-left:9px;padding-right:9px}section{padding:12px}.row{gap:6px}button{font-size:14px;padding:8px 4px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="5" width="32" height="26" rx="7"/><path d="M9 19h7m5 0h6M9 24h18"/></svg>伴幕</h1>
+  <div class="row"><span id="status">字幕遥控</span><button class="small" id="disconnect" hidden>断开</button></div>
+</header>
+<div id="notice" role="alert"></div>
+<section id="login">
+  <h2>连接电视</h2>
+  <p>输入电视上显示的 8 位配对码。</p>
+  <form class="row" id="pair" autocomplete="off">
+    <input id="pin" aria-label="8 位配对码" inputmode="numeric" type="password" autocomplete="off" maxlength="8" pattern="[0-9]{8}" required placeholder="8 位数字">
+    <button class="primary" type="submit">配对</button>
+  </form>
+</section>
+<div id="panel" hidden>
+  <div id="follow" hidden>
+    <section id="now">
+      <div class="title"><h2>自动跟随</h2><span id="mac">等待 Mac</span></div>
+      <p id="sync" role="status"></p>
+      <div class="clock"><strong id="moviePos">00:00</strong><small id="movieEnd">00:00</small></div>
+      <progress id="movieProgress" aria-label="影片进度" max="1" value="0"></progress>
+      <small id="current"></small>
+      <div class="row"><button data-cmd="mute">本次关字幕</button><button data-cmd="resumeAuto">恢复字幕</button></div>
+    </section>
+    <fieldset id="connected" aria-label="选片与校时">
+      <section>
+        <h2>查找中文字幕</h2>
+        <p>输入片名和年份，或剧名加集数，如 S01E01。</p>
+        <form id="search" class="row" autocomplete="off">
+          <input id="query" type="search" aria-label="片名、年份或剧名和集数" placeholder="英文片名 年份" maxlength="80" enterkeyhint="search" required>
+          <button type="submit" id="submitSearch" class="primary">搜索</button>
+        </form>
+        <div class="matches" id="choices" aria-label="选择影片"></div>
+        <details id="local">
+          <summary>选用 Mac 上的 SRT 字幕</summary>
+          <div class="row">
+            <p id="fileHint"></p><button type="button" id="reload" class="small" data-cmd="refresh">刷新文件</button>
+          </div>
+          <div class="matches" id="files" aria-label="选择并记住字幕"></div>
+        </details>
+      </section>
+      <section>
+        <h2>微调字幕时间</h2>
+        <p>字幕比对白慢就按 ＋，快就按 −。</p>
+        <div class="row" id="nudge">
+          <button data-cmd="offset:-1000">−1 秒</button><button data-cmd="offset:-500">−0.5 秒</button>
+          <button data-cmd="offset:500">+0.5 秒</button><button data-cmd="offset:1000">+1 秒</button>
+        </div>
+      </section>
+    </fieldset>
+  </div>
+  <div id="manual">
+  <section>
+    <div class="row">
+      <input type="file" id="file" accept=".srt" hidden>
+      <button id="choose">选择 .srt</button>
+      <button data-cmd="demo">载入测试</button>
+    </div>
+    <small>文件上限 4 MiB，选择后直接发送到电视。</small>
+  </section>
+  <section>
+    <div class="title"><h2 id="label">未载入字幕</h2><small id="state"></small></div>
+    <div class="clock"><strong id="pos">00:00</strong><small id="end">00:00</small></div>
+    <progress id="progress" aria-label="字幕进度" max="1" value="0"></progress>
+    <div class="row big"><button data-cmd="play" class="primary">▶ 开始</button><button data-cmd="pause">Ⅱ 暂停</button></div>
+    <div class="row"><button data-cmd="restart">↻ 重播</button><button data-cmd="stop">■ 停止</button></div>
+  </section>
+  <section>
+    <h2>校准字幕时间</h2>
+    <p>字幕比对白慢就按 ＋，快就按 −。</p>
+    <div class="row">
+      <button data-cmd="step:-5000">−5 秒</button><button data-cmd="step:-1000">−1 秒</button>
+      <button data-cmd="step:1000">+1 秒</button><button data-cmd="step:5000">+5 秒</button>
+    </div>
+    <form class="row" id="seek">
+      <input id="time" type="text" placeholder="mm:ss 或 h:mm:ss" aria-label="跳到字幕时间" maxlength="10" autocomplete="off" required>
+      <button type="submit">跳到</button>
+    </form>
+  </section>
+  </div>
+  <section class="adjust">
+    <div><h2>字号</h2><div class="row"><button data-cmd="smaller" aria-label="减小字号">A−</button><button data-cmd="larger" aria-label="增大字号">A+</button></div></div>
+    <div><h2>位置</h2><div class="row"><button data-cmd="up" aria-label="上移字幕">↑</button><button data-cmd="down" aria-label="下移字幕">↓</button></div></div>
+  </section>
+  <p id="tip">这里只控制字幕。请用 Apple TV 遥控器控制影片，暂停或快进后可按影片时间重新对齐。</p>
+</div>
+<footer>在可信家庭网络内使用，关闭电视端遥控即断开</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const tell = s => { $('notice').textContent = s; };
+  const pad = n => String(n).padStart(2, '0');
+  function clock(ms) {
+    const s = Math.floor(Math.max(0,ms)/1000);
+    return (s >= 3600 ? Math.floor(s/3600)+':' : '')+pad(Math.floor(s/60)%60)+':'+pad(s%60);
+  }
+  let code='', paired=false, generation=0, polling=0, queue=Promise.resolve(), busy=0;
+  const manualTip=$('tip').textContent;
+  function list(id,items,command) {
+    const box=$(id);
+    const labels=Array.isArray(items) ? items : [];
+    // A status update must not replace a button while someone is tapping it.
+    if(box.children.length===labels.length &&
+       labels.every((label,i)=>box.children[i].textContent===label)) return;
+    box.textContent='';
+    labels.forEach((label,i)=>{
+      const button=document.createElement('button');
+      const caption=document.createElement('span');
+      button.type='button';
+      button.dataset.number=String(i+1);
+      caption.textContent=label;
+      button.appendChild(caption);
+      button.onclick=()=>send(command+':'+(i+1));
+      box.appendChild(button);
+    });
+    box.scrollTop=0;
+  }
+  function resetFollow() {
+    $('query').value='';
+    $('local').open=false;
+    $('choices').textContent=''; $('files').textContent='';
+    $('sync').textContent=''; $('current').textContent='';
+    $('follow').hidden=true;
+  }
+  function disconnect(message='') {
+    generation++;
+    clearInterval(polling);
+    paired=false; code='';
+    $('pin').value=''; $('time').value=''; $('file').value='';
+    $('panel').hidden=true; $('disconnect').hidden=true; $('login').hidden=false;
+    $('status').textContent='字幕遥控'; $('label').textContent='未载入字幕';
+    resetFollow();
+    tell(message);
+  }
+  function showFollow(data) {
+    const online=!!data.online;
+    $('mac').textContent=online?'Mac 已连接':'Mac 未连接';
+    $('mac').className=online?'ready':'';
+    $('connected').disabled=!online;
+    const sync=data.sync || (online?'等待 Apple TV 播放影片':'正在等待 Mac 连接电视');
+    if($('sync').textContent!==sync) $('sync').textContent=sync;
+    const pos=Number.isFinite(data.pos) && data.pos>=0 ? data.pos : null;
+    const end=Number.isFinite(data.end) && data.end>0 ? data.end : null;
+    $('moviePos').textContent=pos===null?'--:--':clock(pos);
+    $('movieEnd').textContent=end===null?'--:--':clock(end);
+    $('movieProgress').max=end||1;
+    $('movieProgress').value=end && pos!==null ? pos : 0;
+    $('current').textContent=data.loaded?'当前字幕 · '+(data.label||'已载入'):'尚未载入字幕';
+    list('choices',online?data.choices:[],'choose');
+    list('files',online?data.files:[],'bind');
+    $('fileHint').textContent=$('files').children.length
+      ?'点选后为当前影片记住这份字幕。'
+      :online?'未找到 SRT 文件，可刷新重试。':'等待 Mac 连接。';
+  }
+  function show(data) {
+    if(!paired) {
+      paired=true;
+      $('panel').hidden=false; $('disconnect').hidden=false; $('login').hidden=true;
+      polling=setInterval(() => {
+        if(paired && !busy && !document.hidden) send('status',true);
+      },2000);
+    }
+    $('status').textContent='电视已连接';
+    $('manual').hidden=!!data.auto;
+    $('tip').textContent=data.auto?'影片用 Apple TV 遥控器控制，这里只调整字幕。':manualTip;
+    if(data.auto) {
+      $('follow').hidden=false;
+      showFollow(data);
+      return;
+    }
+    if(!$('follow').hidden) resetFollow();
+    $('label').textContent=data.loaded ? (data.label || '已载入字幕') : '未载入字幕';
+    $('state').textContent=data.playing ? '播放中' : data.loaded ? '已暂停' : '待载入';
+    $('pos').textContent=clock(data.pos); $('end').textContent=clock(data.end);
+    $('progress').max=Math.max(1,data.end); $('progress').value=data.pos;
+  }
+  function send(body,auto=false) {
+    const id=generation;
+    busy++;
+    queue=queue.then(async () => {
+      if(id!==generation || !code) return;
+      if(!auto) tell('');
+      const file=typeof body!=='string';
+      if(file) $('status').textContent='发送中…';
+      const searching=!file && body.startsWith('search:');
+      if(searching) {
+        $('submitSearch').textContent='搜索中';
+        $('submitSearch').disabled=true;
+        $('choices').textContent='';
+      }
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),file?30000:7000);
+      try {
+        const res=await fetch(file?'/srt':'/control',{
+          method:'POST',headers:{'X-Pair':code,'Content-Type':file?'application/octet-stream':'text/plain'},
+          credentials:'omit',mode:'same-origin',referrerPolicy:'same-origin',redirect:'error',cache:'no-store',body,signal:controller.signal
+        });
+        const data=await res.json();
+        if(id!==generation) return;
+        if(!res.ok || !data.ok) {
+          const msg=data.message || '操作失败，请重试。';
+          if(!paired || auto || res.status===401 || res.status===403) disconnect(msg);
+          else { $('status').textContent='电视已连接'; tell(msg); }
+          return;
+        }
+        if(typeof data.auto==='boolean'||!paired||!$('manual').hidden) show(data);
+        if(!file && body.startsWith('bind:')) $('local').open=false;
+      } catch (_) {
+        if(id===generation) disconnect('连接中断，请确认电视端遥控已开启，并在同一网络下重新配对。');
+      } finally {
+        clearTimeout(timeout);
+        if(searching) {
+          $('submitSearch').textContent='搜索';
+          $('submitSearch').disabled=false;
+        }
+      }
+    }).finally(()=>{busy--;});
+  }
+  $('pair').onsubmit=e=>{
+    e.preventDefault();
+    const value=$('pin').value;
+    if(!/^\d{8}$/.test(value)) return tell('请输入 8 位数字配对码。');
+    generation++; code=value; $('pin').value=''; $('status').textContent='配对中…'; send('status');
+  };
+  $('disconnect').onclick=()=>disconnect();
+  $('search').onsubmit=e=>{
+    e.preventDefault();
+    const q=$('query').value.trim().replace(/\s+/g,' ');
+    if(!q || q.length>80) return tell('请输入 1 到 80 个字符的片名。');
+    try { send('search:'+encodeURIComponent(q)); }
+    catch (_) { return tell('片名含有无效字符，请重新输入。'); }
+    $('query').blur();
+  };
+  window.addEventListener('pagehide',()=>disconnect());
+  document.querySelectorAll('[data-cmd]').forEach(b=>{b.onclick=()=>send(b.dataset.cmd);});
+  $('choose').onclick=()=>$('file').click();
+  $('file').onchange=()=>{
+    const f=$('file').files[0]; $('file').value='';
+    if(!f) return;
+    if(!/\.srt$/i.test(f.name) || !f.size || f.size>4194304) return tell('请选择非空且不超过 4 MiB 的 .srt 文件。');
+    send(f);
+  };
+  $('seek').onsubmit=e=>{
+    e.preventDefault();
+    const raw=$('time').value.trim().replace(/：/g,':');
+    if(!/^(?:\d{1,3}:[0-5]\d|\d{1,3}:[0-5]\d:[0-5]\d)$/.test(raw)) return tell('请输入时间，例如 08:30 或 1:02:03。');
+    const ms=raw.split(':').reduce((sum,v)=>sum*60+Number(v),0)*1000;
+    send('seek:'+ms); $('time').blur();
+  };
+})();
+</script>
+</body>
+</html>
