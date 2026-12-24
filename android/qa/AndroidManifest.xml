@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.fancyyan.banmu.qa">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <application android:allowBackup="false" android:label="Banmu QA"/>
+    <instrumentation android:name="io.github.fancyyan.banmu.qa.Smoke" android:targetPackage="io.github.fancyyan.banmu.direct"/>
+    <instrumentation android:name="io.github.fancyyan.banmu.qa.DirectSmoke" android:targetPackage="io.github.fancyyan.banmu.direct"/>
+</manifest>

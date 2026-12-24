@@ -1,39 +1,45 @@
 # Banmu · 伴幕
 
-**Chinese subtitles over an Apple TV HDMI input.** Keep watching HBO Max on Apple TV with its usual remote. An Android TV draws the subtitles. An optional Mac companion reads playback metadata and keeps the subtitle clock in sync.
+Watch HBO Max on Apple TV with Chinese subtitles drawn by the Android TV receiving the HDMI signal. **Banmu Direct v0.4.0-beta5** runs on the TV itself. It uses the bundled Python runtime and pyatv to follow the title, episode and playback position. Keep using your Apple TV remote for playback. No Mac is required.
 
-[Release and checksums](https://github.com/fancyyan/banmu/releases/tag/v0.3.0) · [Chinese guide](SETUP.md) · [Source](../README.md)
+[Download the Direct APK](https://github.com/fancyyan/banmu/releases/download/v0.4.0-beta5/Banmu-Direct-0.4.0-beta5.apk) · [Prerelease notes and checksums](https://github.com/fancyyan/banmu/releases/tag/v0.4.0-beta5) · [中文使用指南](ANDROID.md) · [项目首页](../README.md)
 
-## Test the display first
+## Check your TV and pair it
 
-Install [Banmu-0.3.0.apk](https://github.com/fancyyan/banmu/releases/download/v0.3.0/Banmu-0.3.0.apk) **on the television receiving HDMI**. A separate Android box on another input cannot draw over Apple TV. The minimum Android version is 6.0. Some TVs suppress overlays on HDMI or protected video.
+You need an ARM television running Android 8.0 or later, permission to draw over other apps, and a trusted local network shared with Apple TV. A separate Android box on another input cannot draw over Apple TV. The interface is in Chinese.
 
-1. Open 伴幕 and select **允许显示悬浮窗** to grant permission to draw over other apps.
-2. Select **运行 90 秒 HDMI 测试**, switch the TV input to Apple TV, then play a film. The test captions should change every five seconds.
-3. If switching inputs kills the test, try **开启局域网遥控** on a trusted home network. Open the displayed HTTP URL in a browser, enter the eight-digit web code, select **载入测试**, switch to HDMI, then select **开始** in the browser. Close web control on the TV when done. If captions only appear on the TV home screen, check display compatibility before setting up the Mac.
+1. Install `Banmu-Direct-0.4.0-beta5.apk` on the TV and open **伴幕直连**. If the classic app is running, select **全部关闭** in that app first. The two editions keep separate pairings, subtitle libraries and timing records.
+2. Select **允许显示悬浮窗** to allow overlays. Before pairing, run **运行 90 秒 HDMI 测试**, switch to the Apple TV input and play a film. Look for Chinese text changing every five seconds. Some TVs block overlays on HDMI or protected video.
+3. Return to Banmu, select **开启 Apple TV 直连** and choose your Apple TV. If discovery fails, use **手动输入 Apple TV 地址** to enter its IPv4 address.
+4. Choose **稍后输入** and switch to HDMI to read the four-digit Apple TV PIN. Within three minutes, return to Banmu, select **输入 Apple TV 验证码** and pair. Once you see **Apple TV 已连接**, switch back to HDMI and start playback.
 
-## Set up automatic following
+Banmu checks local files first. When metadata is sufficient, it searches for Chinese subtitles and follows pauses, seeks and episode changes. If a title is missing or ambiguous, select **搜索电影或剧集** and enter the title with a year or an episode number such as `S02E06`. Use **选择已下载的字幕** to choose a saved file.
 
-Keep all three devices on the same private IPv4 subnet. Install [uv](https://docs.astral.sh/uv/) or Python 3.12 on the Mac. Download [the matching ZIP](https://github.com/fancyyan/banmu/releases/download/v0.3.0/banmu-0.3.0.zip) and extract it into Downloads. On Android TV, choose **开启自动跟随**. Run these commands on the Mac.
+## Adjust timing while watching
 
-```bash
-cd ~/Downloads/banmu-0.3.0
-./banmu setup
-./banmu status
-```
+In Banmu, enable **开启局域网遥控** and return to HDMI. Open the displayed address on a phone on the same network. Enter the **eight-digit web code** shown on the TV. The first panel, **字幕校时**, shows the total offset reported by the TV.
 
-The interface is in Chinese. Enter the Android TV IPv4 address, the Apple TV IPv4 address and the exact Apple TV name, in that order. Omit schemes and ports. Compare the entire fingerprint with the Android TV screen. Only if all groups match, type the last eight hex characters and then the eight-digit **Mac** pairing code. Switch to Apple TV when prompted, press Return on the Mac and enter the four-digit code from Apple TV. Allow local network and login Keychain access for the installation.
+| What you see | What to tap |
+| --- | --- |
+| Subtitles appear before the speaker starts | Left, blue **字幕早了**. Tap **延后 1 秒** to delay them. |
+| Subtitles appear after the speaker starts | Right, green **字幕晚了**. Tap **提前 1 秒** to advance them. |
 
-The Mac runs a per-user login service. Keep it awake, signed in and on the network. Play a title in HBO Max on Apple TV. The Mac looks for a local SRT, then tries online sources when it can identify the title. For manual selection, open 伴幕 on the TV, choose **搜索电影或剧集** and enter a movie title with year or a series title with `S01E02`. Use **选择结果** to resolve multiple matches.
+Use 5-second steps for larger gaps and 0.5-second steps to fine-tune. **已保存** means the TV has saved this correction for the current version. **本次播放** means it applies to this session. Font size and vertical position are just below the timing controls.
 
-- **Early subtitles** — press **−1 秒**. **Late subtitles** — press **+1 秒**. Adjustments change the subtitle clock.
-- **Local files** — place a UTF-8 SRT up to 4 MiB in `~/Library/Application Support/BanmuPublic/字幕库` and select **选择已下载的字幕**. You can also disable automatic following and load an SRT from USB without a Mac. Manual playback uses an independent clock.
-- **Stop or remove** — `./banmu stop` suspends the service and `./banmu start` restores it. `./banmu uninstall` removes the service and runtime but preserves the library, settings and Keychain items. Hold the first left-hand button on the TV and choose **解除 Mac 配对** to revoke the pairing. Select **全部关闭** to close the overlay and listeners.
+The remote closes after about four hours. Reopening it generates a new code. After upgrading, reopen the remote on the TV, refresh the page and pair again.
+
+## Optional tools
+
+- **OpenSubtitles.com**. Add your own [API key](https://www.opensubtitles.com/en/consumers) under **设置与配对**. Without a key, Banmu can still try The Subtitle DB and OpenSubtitles v3 via Stremio. Third-party subtitles may be unofficial, unavailable or timed for another cut.
+- **iPhone dialogue matching**. Import [Banmu-Listen-3.shortcut](https://github.com/fancyyan/banmu/releases/download/v0.4.0-beta5/Banmu-Listen-3.shortcut) and enter the TV address and current web code on your phone. Tap it as clear English dialogue starts and keep playback running. It records 12 seconds and uses iOS transcription, which may require a network connection. The TV receives text and relative timing only. Recognition and matching can fail. Use the manual controls if needed. [Shortcut guide in Chinese](../ios/README.md)
+- **Classic edition**. [v0.3.0](https://github.com/fancyyan/banmu/releases/tag/v0.3.0) supports Android 6.0 and later. Automatic following uses a Mac companion. Manual SRT playback works on the TV alone. [Classic setup in Chinese](SETUP.md)
 
 ## Limits and privacy
 
-Experimental. Playback metadata can be incomplete. Timing correction compares external English SDH tracks, Chinese cue start times and observed jumps near the opening. With insufficient evidence the original timing is kept. Banmu does not read the player's English captions, record media or need HBO credentials. Downloaded subtitles may be unofficial or unavailable.
+This is a prerelease. To support both ARM variants, the bundled cryptography package is 42.0.8, below the 44.0.1 minimum declared by pyatv. Device compatibility varies. See the [third-party notices](../THIRD_PARTY_NOTICES.md).
 
-Searches may send titles or public identifiers and season/episode numbers to Cinemeta, The Subtitle DB and OpenSubtitles v3. The Mac connection uses a pinned TV certificate. Optional web control uses plain HTTP and can expose codes, file names and subtitle text on your LAN. Close it when finished. Never forward either port to the public internet.
+Banmu cannot read the player's captions or capture HDMI audio or video. It compares external reference tracks and, for episodes, observed jumps near the opening. If evidence is insufficient, it keeps the current timing. Playback metadata varies by app version and title.
 
-Independent project under the [MIT License](../LICENSE). Only an original test track is included. Use content you are entitled to access. See [security notes](../SECURITY.md) and [build instructions](DEVELOPMENT.md) in Chinese.
+Searches may send titles, release years, episode numbers and public IDs to third-party services. Banmu does not need HBO Max credentials. The optional web remote uses unencrypted HTTP. Use it only on a trusted network, never forward its port to the internet, and close it on the TV when finished. Keep configured shortcuts private.
+
+This is an independent [MIT-licensed project](../LICENSE). Use only media and subtitles you have permission to access. See the [security notes](../SECURITY.md) and [build instructions](DEVELOPMENT.md#android-direct) in Chinese.

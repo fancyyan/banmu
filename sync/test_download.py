@@ -122,7 +122,7 @@ class Sources(TestCase):
             self.assertEqual(path.read_text(),'private')
     def test_source_fallback_and_cached(self):
         filedata=''.join(f'{i+1}\n00:00:{5*i:02},000 --> 00:00:{5*i+3:02},000\n字幕测试\n\n' for i in range(10)).encode()
-        with TemporaryDirectory() as folder,patch('finder.tsdb',side_effect=LookupFailure()),patch('finder.opensubs',return_value=[
+        with patch("os_provider.get_key", return_value=""), TemporaryDirectory() as folder,patch('finder.tsdb',side_effect=LookupFailure()),patch('finder.opensubs',return_value=[
                 dict(subtitleFileName='SampleMovie.srt',lang='zho',source='fallback',url='https://subs5.strem.io/test')
             ]) as fake,patch('finder.get',return_value=filedata):
             f=Film('My Movie',2012,'tt1234567')

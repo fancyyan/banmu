@@ -244,6 +244,67 @@ class Tests(IsolatedAsyncioTestCase):
         self.assertEqual(self.session.engine.delay_ms,0)
         self.assertFalse(self.session.timing.jumps)
 
+    async def test_remember_only_matching_version_across_restart(self):
+        self.screen.local_timing = True
+        records = {}
+        self.fake("calibration.identity", side_effect=lambda s, p: ("a" if p == self.files[0] else "b") * 64)
+        self.fake("calibration.load", side_effect=records.get)
+        self.fake("calibration.save", side_effect=lambda k, ms: records.update({k:ms}) or True)
+        self.fake("calibration.remove", side_effect=lambda k: records.pop(k, None) is not None)
+        await self.step(movie())
+        initial = await self.step(movie(), "bind:1", "offset:-5000", "offset:-1000")
+        self.assertEqual(initial["offsetMs"], -6000)
+        self.assertTrue(initial["timingSaved"])
+        self.assertEqual(self.screen.s["pos"], 16000)
+        await self.session.close()
+        self.session = headless.Session(self.screen)
+        self.addAsyncCleanup(self.session.close)
+        await self.step(movie())
+        resumed = await self.step(movie(), "bind:1")
+        self.assertEqual(resumed["offsetMs"], -6000)
+        self.assertEqual(self.screen.s["pos"], 16000)
+        other = await self.step(movie(), "bind:2")
+        self.assertEqual(other["offsetMs"], 0)
+        self.assertFalse(other["timingSaved"])
+        await self.step(movie(), "bind:1")
+        reset = await self.step(movie(), "resetTiming")
+        self.assertEqual(reset["offsetMs"], 0)
+        self.assertEqual(records, {})
+
+    async def test_align_dialogue_checks_version_and_paused_position(self):
+        self.screen.local_timing = True
+        self.fake("calibration.identity", return_value="c"*64)
+        self.fake("calibration.load", return_value=None)
+        save = self.fake("calibration.save", return_value=True)
+        await self.step(movie())
+        session = await self.step(movie(), "bind:1")
+        command = "align:" + session["timingId"] + ":22000:17500"
+        await self.step(movie(), command)
+        await self.step(movie(state="Paused", position=26), command)
+        await self.step(movie(state="Paused"), command.replace("c"*16, "a"*16))
+        save.assert_not_called()
+        result = await self.step(movie(state="Paused"), command)
+        save.assert_called_once_with("c"*64, -4500)
+        self.assertEqual(result["offsetMs"],-4500)
+        await self.step(movie(position=30))
+        self.assertEqual(self.screen.s["pos"], 25500)
+
+    async def test_manual_total_includes_previous_automatic_delay_once(self):
+        self.screen.local_timing = True
+        self.fake("calibration.identity",return_value="d"*64)
+        self.fake("calibration.load", return_value=None)
+        save = self.fake("calibration.save", return_value=True)
+        await self.step(movie())
+        await self.step(movie(), "bind:1")
+        self.session.engine.set_delay(19500)
+        first = await self.step(movie(), "offset:-500")
+        save.assert_called_once_with("d"*64, -20000)
+        self.assertEqual(first["offsetMs"],-20000)
+        self.assertEqual(self.screen.s["pos"], 2000)
+        await self.step(movie(position=36))
+        self.assertEqual(self.screen.s["pos"], 16000)
+        self.assertEqual(self.session.engine.delay_ms,0)
+
     async def test_stop(self):
         event = asyncio.Event()
         def publish(_):

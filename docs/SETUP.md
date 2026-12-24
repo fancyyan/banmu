@@ -2,6 +2,8 @@
 
 [回到首页](../README.md) · [下载 v0.3.0](https://github.com/fancyyan/banmu/releases/tag/v0.3.0) · [安全说明](../SECURITY.md)
 
+如果已安装 **伴幕直连**，请看[电视直连配对与测试](ANDROID.md)，不需要配置 Mac。以下流程适用于 v0.3.0。
+
 先用电视独立测试。通过后，再决定要不要配置 Mac。两种用法共用一个 APK。
 
 | 你希望怎么用 | 需要什么 | 暂停或快进时 |
@@ -68,6 +70,26 @@ cd ~/Downloads/banmu-0.3.0
 ```
 
 **跳过前情或片头时**，让伴幕先连上，再从本集开头播放，按平时习惯点播放器的跳过按钮。伴幕只看到位置变化。不要为了触发校时随便快进。从中段进入、只有一份英文参考字幕、版本差异不明确或手动绑定了字幕时，都有可能保留原时间轴。没有可靠证据就不套用上一集的时间差。
+
+<a id="opensubtitles"></a>
+
+### 可选的 OpenSubtitles.com 直连
+
+仅在包含此功能的源码版本中使用。如果 `./banmu help` 没有列出 `opensubtitles`，请先更新 Mac 工具。在当前版本目录运行过 `./banmu setup` 后，可随时添加 Key。电视端无需更新。
+
+1. 在 [OpenSubtitles.com 的消费者页面](https://www.opensubtitles.com/en/consumers) 获取 API Key。只需这个 Key，无需把网站密码交给伴幕。
+2. 在项目目录下运行 `./banmu opensubtitles`，看到提示后粘贴 Key 并回车。输入时不显示字符。不要把 Key 拼入命令、配置文件或截图。直接回车取消。
+3. 工具只用一个固定的公开电影编号测试搜索，不发起下载。验证失败不会替换原来的 Key。验证成功后存入 macOS 登录钥匙串，下一次查找新字幕时生效。
+
+伴幕优先使用已匹配的本地文件。配置后会先通过 OpenSubtitles.com 搜索简体、双语和繁体字幕，按语言和发行版与其他来源一起排序。每次检索最多向直连接口申请一份文件。没填 Key、额度用完、找不到合适版本或文件校验失败时，继续尝试原有来源。电影版本比对和剧集片头校时的英文参考字幕走公共来源，不使用此 Key。
+
+| 命令 | 功能 |
+|---|---|
+| `./banmu opensubtitles status` | 只检查本机是否已保存 Key，不显示密钥 |
+| `./banmu opensubtitles check` | 联网验证搜索权限，不下载字幕 |
+| `./banmu opensubtitles remove` | 从本机钥匙串移除 Key，不影响其他配对或已下载的文件 |
+
+直连模式只提供应用密钥，不登录个人账号。下载受 [OpenSubtitles.com 的匿名额度](https://blog.opensubtitles.com/opensubtitles/how-to-build-a-movie-subtitle-finder-cli-with-python-and-the-opensubtitles-api) 限制，搜索通过不代表还有下载额度。字幕由社区提供，片源标签也不能证明字幕来自 HBO。
 
 ## 4　不使用 Mac 时
 

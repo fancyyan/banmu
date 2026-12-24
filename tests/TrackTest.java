@@ -25,7 +25,48 @@ public final class TrackTest {
         }
     }
 
+    private static void dialoguePicker() throws IOException {
+        Track cues = track("00:04:00,000 --> 00:04:01,000\n末句\n\n"
+                + "00:00:00,000 --> 00:00:01,000\n开场\n\n"
+                + "00:02:00,000 --> 00:02:03,000\n第一行\n第二行\n\n"
+                + "00:04:00,001 --> 00:04:01,000\n范围外\n", "UTF-8");
+        // Hearing at 03:35 with subtitles delayed by 95s places us around 02:00.
+        Track.Nearby choices = cues.nearby(215000, -95000);
+        check(3, choices.lines.size());
+        check(1, choices.closest);
+        check("第一行 第二行", choices.lines.get(1).text);
+        check(120000L, choices.lines.get(1).startMs);
+        check("开场", choices.lines.get(0).text);
+        check("末句", choices.lines.get(2).text);
+        check("第一行\n第二行", cues.textAt(120000));
+        check(1, cues.nearby(100000, 20000).closest);
+        check(0, cues.nearby(60000, 0).closest); // Ties favor the earlier cue.
+        check(0, cues.nearby(1000, -2000).closest);
+        check(2, cues.nearby(300000, -300000).lines.size());
+        check(2, cues.nearby(540000, -300000).lines.size());
+        check(-1, cues.nearby(900000, 0).closest);
+        check(-1, cues.nearby(-1, 0).closest);
+        check(-1, cues.nearby(0, Long.MIN_VALUE).closest);
+        check(-1, cues.nearby(Long.MAX_VALUE, 0).closest);
+        check(-1, cues.nearby(0, 300001).closest);
+        StringBuilder dense = new StringBuilder();
+        for (int i = 0; i < 500; i++) {
+            dense.append("00:00:01,").append(100 + i)
+                    .append(" --> 00:00:02,000\n测试").append(i).append("\n\n");
+        }
+        Track.Nearby compact = track(dense.toString(), "UTF-8").nearby(1350, 0);
+        check(121, compact.lines.size());
+        check(60, compact.closest);
+        check(1350L, compact.lines.get(compact.closest).startMs);
+        check("测试250", compact.lines.get(compact.closest).text);
+        try {
+            compact.lines.clear();
+            throw new AssertionError("不应允许修改列表");
+        } catch (UnsupportedOperationException expected) {}
+    }
+
     public static void main(String[] args) throws Exception {
+        dialoguePicker();
         String sample = "1\r\n00:00:01,234 --> 00:00:02,000\r\n"
                 + "{\\an8}<i>测试</i>&amp;<font color=\"red\">甲</font>\r\n"
                 + "第二行<BR/>第三行\r\n\r\n"

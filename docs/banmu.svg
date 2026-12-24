@@ -24,7 +24,7 @@
   <text x="153" y="111" fill="#91f3cf" font-size="21" letter-spacing="5.5" font-weight="650">BANMU</text>
   <text x="69" y="218" fill="#f6f9ff" font-size="84" font-weight="750" letter-spacing="5">伴幕</text>
   <text x="76" y="278" fill="#d4e1ef" font-size="29" font-weight="500">在 Apple TV 看原片，在电视上叠字幕</text>
-  <text x="77" y="322" fill="#92acc6" font-size="17" letter-spacing="2">APPLE TV  ·  MAC  ·  ANDROID TV</text>
+  <text x="77" y="322" fill="#92acc6" font-size="17" letter-spacing="2">APPLE TV  ·  HDMI  ·  ANDROID TV</text>
   <g stroke-linecap="round">
     <path d="M742 324l-32 30m400-30 32 30" stroke="#718ba5" stroke-width="8"/>
     <rect x="642" y="41" width="568" height="302" rx="18" fill="#081321" stroke="#55738f" stroke-width="2"/>

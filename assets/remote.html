@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="same-origin">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#11142a">
+<meta name="theme-color" content="#0d1220">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>伴幕 · 字幕遥控</title>
 <style>
 *{box-sizing:border-box}
 :root{--mint:#80f1cf;--sub:#b7bedb;--rim:#373d60;--ink:#f6f7ff}
-body{margin:0;background:linear-gradient(160deg,#1c2041,#0c0f21 75%);min-height:100vh;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;background:#0d1220;min-height:100vh;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;-webkit-text-size-adjust:100%}
 main{max-width:550px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left))}
 header,.row,.clock,.title{display:flex;align-items:center;gap:9px}
 header,.clock,.title{justify-content:space-between}
 h1{display:flex;gap:10px;align-items:center;margin:0;font-size:24px;letter-spacing:2px}
 svg{color:var(--mint);width:34px;height:34px}
 h2{font-size:16px;margin:0}
-section{background:#1b1f3a;border:1px solid var(--rim);border-radius:19px;padding:16px;margin:12px 0}
+section{background:#171e2f;border:1px solid #2b364c;border-radius:19px;padding:16px;margin:12px 0}
 p,small,footer{color:var(--sub);font-size:14px}
 p{margin:6px 0 14px}
 footer{text-align:center;padding:6px}
-button,input{font:inherit;color:inherit;border:1px solid #41486e;border-radius:13px;min-width:0;min-height:48px;padding:10px 8px}
-button{cursor:pointer;background:#2b3157;font-weight:600;touch-action:manipulation}
+button,input{font:inherit;color:inherit;border:1px solid #37445e;border-radius:13px;min-width:0;min-height:48px;padding:10px 8px}
+button{cursor:pointer;background:#242f46;font-weight:600;touch-action:manipulation}
 button:disabled,input:disabled{opacity:.5;cursor:default}
 button:active{background:#424b7b}
 button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
@@ -32,6 +32,7 @@ input::placeholder{color:#9aa4cb}
 .primary{background:var(--mint);color:#0b2932;border-color:transparent}
 .primary:active{background:#53c5ac}
 .row>*{flex:1}
+header .row>*{flex:none}
 .row+.row,.row+form{margin-top:10px}
 form.row button{flex:0 0 26%}
 .small{background:transparent;color:var(--sub);font-size:14px;border:none;min-height:44px;padding:7px}
@@ -51,13 +52,13 @@ progress::-webkit-progress-value{background:var(--mint)}
 .adjust h2{margin-bottom:10px}
 .adjust button{font-size:19px}
 #status{color:var(--mint);font-size:14px}
-#now{background:linear-gradient(135deg,#19383e,#17243d 82%);border-color:#315659}
-#now h2{font-size:20px}
+#now{background:#171e2f}
+#now h2{font-size:16px}
 #mac{color:#ffce98;font-size:14px}
 #mac.ready{color:var(--mint)}
 #mac:before{content:'';display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor;vertical-align:2px}
 #sync,#current{overflow-wrap:anywhere}
-#sync{color:var(--ink);margin:9px 0 2px}
+#sync{color:var(--sub);margin:7px 0 2px}
 #current{display:block;margin:0 0 14px}
 #now progress{margin-bottom:10px}
 #now button{border-color:#48617a;background:#ffffff0b}
@@ -72,7 +73,74 @@ details{margin-top:15px;border-top:1px solid var(--rim);padding-top:6px}
 summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
 #fileHint{margin:0;flex:1}
 #reload{flex:none;color:var(--mint)}
-#nudge button{white-space:nowrap;padding:10px 2px;font-variant-numeric:tabular-nums}
+#listenCard{margin:12px 0;border:1px solid #2b364c;border-radius:17px;padding:0 16px;background:#171e2f}
+#listenCard>summary{display:flex;gap:10px;align-items:center;min-height:56px;color:var(--ink);font-size:16px;list-style:none}
+#listenCard>summary::-webkit-details-marker{display:none}
+#listenCard>summary:after{content:"";border:solid var(--sub);border-width:0 2px 2px 0;width:7px;height:7px;transform:rotate(45deg);margin:0 3px 4px 2px}
+#listenCard[open]>summary:after{transform:rotate(225deg);margin-bottom:0}
+#listenCard[open]{padding-bottom:15px}
+#review{margin-left:auto}
+
+#listenCard button{width:100%}
+#listenCard p{margin-bottom:10px}
+
+#review{color:var(--mint);font-size:13px;font-variant-numeric:tabular-nums}
+#listenCard textarea{display:block;width:100%;resize:vertical;border-radius:12px;border:1px solid #526080;background:#10182a;color:inherit;font:16px/1.4 -apple-system,sans-serif;padding:10px}
+#listenCard textarea:focus{outline:2px solid var(--mint)}
+#listenCard textarea::placeholder{color:#a9b5cf}
+#listenCount{display:block;margin:8px 0;font-variant-numeric:tabular-nums}
+.wave{display:flex;align-items:center;gap:3px;height:23px}
+.wave i{width:3px;border-radius:2px;background:var(--mint);height:8px}
+.wave i:nth-child(even){height:16px;animation-delay:-.35s}
+.wave i:nth-child(3){height:22px;animation-delay:-.7s}
+@media(prefers-reduced-motion:no-preference){
+  .working .wave i{animation-name:pulse;animation-duration:.95s;animation-iteration-count:infinite}
+  @keyframes pulse{50%{transform:scaleY(.35)}}
+}
+#nudge{--sky:#a7caff;background:linear-gradient(145deg,#1d2b45,#172238 52%,#132d34);border-color:#354966;padding:16px;box-shadow:0 10px 30px #03091435}
+#timingTitle{font-size:19px;letter-spacing:.5px}
+#timingNote{font-size:13px;color:var(--sub);font-weight:500}
+#timingNote.saved{color:var(--mint)}
+#timingNote.pending{color:#ffe0a9}
+.readout{display:flex;align-items:center;gap:15px;margin:14px 0 17px}
+.readout:before,.readout:after{content:"";flex:1;height:1px;background:#ffffff24}
+#offset{display:flex;align-items:baseline;gap:8px;line-height:1.1;font-size:18px;font-weight:600}
+#seconds{font-size:clamp(40px,12vw,58px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#offset.late{color:var(--sky)}
+#offset.early{color:var(--mint)}
+#offset.waiting{color:var(--sub);min-height:48px;align-items:center}
+#offset.waiting strong{font-size:18px;letter-spacing:0}
+#timingButtons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#timingButtons>div{display:grid;grid-template-columns:1fr;gap:8px;min-width:0}
+#timingButtons h3{font-size:15px;text-align:center;color:var(--ink);font-weight:500;margin:0 0 1px}
+#timingButtons button{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:18px;letter-spacing:.15px;font-weight:600;min-height:49px;line-height:1.2;padding:9px 2px;border-color:var(--edge);background:var(--tint);color:var(--tone)}
+#timingButtons .coarse{font-size:21px;min-height:64px;background:var(--tone);border-color:transparent;color:#0d2232;font-weight:700}
+#timingButtons .coarse span{font-size:17px}
+#timingButtons button:active:not(:disabled){filter:brightness(.8);transform:scale(.975)}
+.later{--tone:var(--sky);--edge:#476181;--tint:#273d5c}
+.earlier{--tone:var(--mint);--edge:#34675f;--tint:#1b4346}
+.adjust h2{font-size:14px;color:var(--sub);font-weight:500;text-align:center;margin-bottom:7px}
+.adjust button{font-size:18px;min-height:45px}
+.adjust{padding:12px 16px}
+#now .clock strong{font-size:24px}
+#now .clock small{font-size:15px}
+#now progress{height:4px}
+#now .clock{margin:10px 0 5px}
+#now #current{font-size:13px;margin-bottom:12px}
+#seek{margin-top:10px}
+#status{font-size:13px}
+#disconnect{padding-right:0}
+#tip{text-align:center;font-size:13px}
+footer{font-size:12px}
+@media(max-width:360px){
+  #nudge{padding:12px}
+  #timingButtons{gap:8px}
+  #timingButtons .coarse{font-size:19px;min-height:56px}
+  #timingButtons .coarse span{font-size:16px}
+  #timingButtons button{font-size:17px}
+  #offset{gap:6px}
+  .readout{margin:12px 0}
+}
 #follow small{line-height:1.45}
 [hidden]{display:none!important}
 @media(max-width:360px){main{padding-left:9px;padding-right:9px}section{padding:12px}.row{gap:6px}button{font-size:14px;padding:8px 4px}}
@@ -94,42 +162,29 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
   </form>
 </section>
 <div id="panel" hidden>
-  <div id="follow" hidden>
-    <section id="now">
-      <div class="title"><h2>自动跟随</h2><span id="mac">等待 Mac</span></div>
-      <p id="sync" role="status"></p>
-      <div class="clock"><strong id="moviePos">00:00</strong><small id="movieEnd">00:00</small></div>
-      <progress id="movieProgress" aria-label="影片进度" max="1" value="0"></progress>
-      <small id="current"></small>
-      <div class="row"><button data-cmd="mute">本次关字幕</button><button data-cmd="resumeAuto">恢复字幕</button></div>
-    </section>
-    <fieldset id="connected" aria-label="选片与校时">
-      <section>
-        <h2>查找中文字幕</h2>
-        <p>输入片名和年份，或剧名加集数，如 S01E01。</p>
-        <form id="search" class="row" autocomplete="off">
-          <input id="query" type="search" aria-label="片名、年份或剧名和集数" placeholder="英文片名 年份" maxlength="80" enterkeyhint="search" required>
-          <button type="submit" id="submitSearch" class="primary">搜索</button>
-        </form>
-        <div class="matches" id="choices" aria-label="选择影片"></div>
-        <details id="local">
-          <summary>选用 Mac 上的 SRT 字幕</summary>
-          <div class="row">
-            <p id="fileHint"></p><button type="button" id="reload" class="small" data-cmd="refresh">刷新文件</button>
-          </div>
-          <div class="matches" id="files" aria-label="选择并记住字幕"></div>
-        </details>
-      </section>
-      <section>
-        <h2>微调字幕时间</h2>
-        <p>字幕比对白慢就按 ＋，快就按 −。</p>
-        <div class="row" id="nudge">
-          <button data-cmd="offset:-1000">−1 秒</button><button data-cmd="offset:-500">−0.5 秒</button>
-          <button data-cmd="offset:500">+0.5 秒</button><button data-cmd="offset:1000">+1 秒</button>
-        </div>
-      </section>
+  <section id="nudge" aria-labelledby="timingTitle">
+    <div class="title">
+      <h2 id="timingTitle">字幕校时</h2>
+      <span id="timingNote" role="status"></span>
+    </div>
+    <div class="readout"><div id="offset" role="status" aria-atomic="true">
+      <span id="direction"></span><strong id="seconds">—</strong><span id="unit">秒</span>
+    </div></div>
+    <fieldset id="timingButtons" aria-label="按字幕出现的早晚调整时间" disabled>
+      <div class="later" role="group" aria-label="字幕早了，延后字幕">
+        <h3>字幕早了</h3>
+        <button class="coarse" data-cmd="offset:-1000" aria-label="延后字幕 1 秒"><span>延后</span> 1 秒</button>
+        <button data-cmd="offset:-500" aria-label="延后字幕 0.5 秒">− 0.5 秒</button>
+        <button data-cmd="offset:-5000" aria-label="延后字幕 5 秒">− 5 秒</button>
+      </div>
+      <div class="earlier" role="group" aria-label="字幕晚了，提前字幕">
+        <h3>字幕晚了</h3>
+        <button class="coarse" data-cmd="offset:1000" aria-label="提前字幕 1 秒"><span>提前</span> 1 秒</button>
+        <button data-cmd="offset:500" aria-label="提前字幕 0.5 秒">+ 0.5 秒</button>
+        <button data-cmd="offset:5000" aria-label="提前字幕 5 秒">+ 5 秒</button>
+      </div>
     </fieldset>
-  </div>
+  </section>
   <div id="manual">
   <section>
     <div class="row">
@@ -147,12 +202,7 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
     <div class="row"><button data-cmd="restart">↻ 重播</button><button data-cmd="stop">■ 停止</button></div>
   </section>
   <section>
-    <h2>校准字幕时间</h2>
-    <p>字幕比对白慢就按 ＋，快就按 −。</p>
-    <div class="row">
-      <button data-cmd="step:-5000">−5 秒</button><button data-cmd="step:-1000">−1 秒</button>
-      <button data-cmd="step:1000">+1 秒</button><button data-cmd="step:5000">+5 秒</button>
-    </div>
+    <h2>跳转字幕时间</h2>
     <form class="row" id="seek">
       <input id="time" type="text" placeholder="mm:ss 或 h:mm:ss" aria-label="跳到字幕时间" maxlength="10" autocomplete="off" required>
       <button type="submit">跳到</button>
@@ -160,9 +210,57 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
   </section>
   </div>
   <section class="adjust">
-    <div><h2>字号</h2><div class="row"><button data-cmd="smaller" aria-label="减小字号">A−</button><button data-cmd="larger" aria-label="增大字号">A+</button></div></div>
-    <div><h2>位置</h2><div class="row"><button data-cmd="up" aria-label="上移字幕">↑</button><button data-cmd="down" aria-label="下移字幕">↓</button></div></div>
+    <div><h2>字幕大小</h2><div class="row"><button data-cmd="smaller" aria-label="减小字号">A−</button><button data-cmd="larger" aria-label="增大字号">A+</button></div></div>
+    <div><h2>字幕位置</h2><div class="row"><button data-cmd="up" aria-label="上移字幕">↑</button><button data-cmd="down" aria-label="下移字幕">↓</button></div></div>
   </section>
+  <div id="follow" hidden>
+    <section id="now">
+      <div class="title"><h2>自动跟随</h2><span id="mac">等待连接</span></div>
+      <p id="sync" role="status"></p>
+      <div class="clock"><strong id="moviePos">00:00</strong><small id="movieEnd">00:00</small></div>
+      <progress id="movieProgress" aria-label="影片进度" max="1" value="0"></progress>
+      <small id="current"></small>
+      <div class="row"><button data-cmd="mute">本次关字幕</button><button data-cmd="resumeAuto">恢复字幕</button></div>
+    </section>
+    <fieldset id="connected" aria-label="字幕搜索与选择">
+      <section>
+        <h2>查找中文字幕</h2>
+        <p>输入片名和年份，或剧名加集数，如 S01E01。</p>
+        <form id="search" class="row" autocomplete="off">
+          <input id="query" type="search" aria-label="片名、年份或剧名和集数" placeholder="英文片名 年份" maxlength="80" enterkeyhint="search" required>
+          <button type="submit" id="submitSearch" class="primary">搜索</button>
+        </form>
+        <div class="matches" id="choices" aria-label="选择影片"></div>
+        <details id="local">
+          <summary>选用字幕库中的 SRT</summary>
+          <div class="row">
+            <p id="fileHint"></p><button type="button" id="reload" class="small" data-cmd="refresh">刷新文件</button>
+          </div>
+          <div class="matches" id="files" aria-label="选择并记住字幕"></div>
+        </details>
+      </section>
+    </fieldset>
+    <details id="listenCard" hidden>
+      <summary>
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        听对白校时
+        <span id="review" role="status"></span>
+      </summary>
+      <div id="listenIntro">
+        <p id="listenHint"></p>
+        <button type="button" class="primary" id="listen">开始一次校时</button>
+      </div>
+      <div id="listenInput" hidden>
+        <p id="dictate">切到英文键盘，点键盘上的麦克风，让手机听电视对白。结束时再点麦克风停止听写。</p>
+        <textarea id="words" lang="en" rows="2" maxlength="300" placeholder="English dialogue…" aria-label="英文对白" aria-describedby="dictate listenCount" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+        <small id="listenCount"></small>
+        <div class="row">
+          <button type="button" id="cancelListen">取消</button>
+          <button type="button" id="submitWords" class="primary" disabled>立即校时</button>
+        </div>
+      </div>
+    </details>
+  </div>
   <p id="tip">这里只控制字幕。请用 Apple TV 遥控器控制影片，暂停或快进后可按影片时间重新对齐。</p>
 </div>
 <footer>在可信家庭网络内使用，关闭电视端遥控即断开</footer>
@@ -179,6 +277,119 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
   }
   let code='', paired=false, generation=0, polling=0, queue=Promise.resolve(), busy=0;
   const manualTip=$('tip').textContent;
+  let playback={}, listening=null, pending=null, listenMessage='';
+  const words=$('words');
+  function tokens() {
+    const text=words.value.replace(/[’‘]/g,"'").slice(0,300);
+    return (text.match(/[a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)*/g)||[]).slice(0,96);
+  }
+  function readyId() {
+    return paired && !document.hidden && playback.direct && playback.online && playback.canListen &&
+      !playback.paused && playback.movieReview!=='checking' &&
+      playback.speechState!=='checking' && /^[a-f0-9]{16}$/.test(playback.listenId) ? playback.listenId : '';
+  }
+  function clearListen(message='') {
+    if(listening) clearInterval(listening.timer);
+    listening=null;
+    pending=null;
+    listenMessage=message;
+    words.blur();
+    words.value='';
+    $('listenCount').textContent='';
+    $('listenInput').hidden=true;
+    $('listenIntro').hidden=false;
+  }
+  function renderListen() {
+    const data=playback;
+    $('listenCard').hidden=!data.direct;
+    if(!data.direct) return;
+    const checking=data.speechState==='checking' || !!pending;
+    const speech={matched:'对白已匹配',failed:'未匹配',cancelled:'已取消'};
+    const movie={checking:'电视自动核对中',matched:'电视已自动校时'};
+    const state=listening?'英文听写':checking?'正在核对对白':speech[data.speechState]||movie[data.movieReview]||'';
+    if($('review').textContent!==state) $('review').textContent=state;
+    $('listenCard').classList.toggle('working',!!listening || checking);
+    $('listen').disabled=!readyId() || checking;
+    $('listen').textContent=checking?'正在校时…':'开始一次校时';
+    const intro='对白开始时点下方按钮，再点英文键盘的麦克风。伴幕不录音，只向配对电视发送英文文字。';
+    $('listenHint').textContent=checking?'请保持影片播放，结果会显示在上方。':
+      !data.online?'等待 Apple TV 连接。':data.paused?'请先继续播放影片。':
+      data.movieReview==='checking'?'电视正在自动校时，请稍候。':
+      !readyId()?'播放支持校时的影片并载入字幕后可用。':
+      (listenMessage || (data.speechState==='failed'?'请换一段清晰的对白重试。':''))+intro;
+  }
+  function submitListen() {
+    const take=listening;
+    if(!take || take.composing || take.id!==readyId() || performance.now()-take.start>=30000 ||
+        performance.now()-take.first<900) return;
+    const parts=tokens();
+    if(parts.length<8) return;
+    clearListen();
+    pending={take, text:encodeURIComponent(parts.join(' '))};
+    renderListen();
+    // A status request may be ahead of us. Check the playback again at dispatch.
+    send(()=>{
+      if(!pending || pending.take!==take) return '';
+      const text=pending.text;
+      pending=null;
+      const age=Math.round(performance.now()-take.first);
+      if(take.id!==readyId() || age>35000) {
+        renderListen();
+        return '';
+      }
+      return 'speech:'+take.id+':'+age+':'+text;
+    });
+  }
+  function updateListen() {
+    const take=listening;
+    if(!take) return;
+    const now=performance.now(), left=Math.ceil((take.start+30000-now)/1000);
+    if(left<=0 || take.id!==readyId()) {
+      clearListen(left<=0?'已超时，文字已清空。':'播放已变化，请重新开始。');
+      renderListen();
+      return;
+    }
+    const parts=tokens(), count=parts.length;
+    $('submitWords').disabled=count<8 || take.composing || now-take.first<900;
+    $('listenCount').textContent=left+' 秒 · '+count+' 词 · '+(count<8?'满 8 词可提交，约 18 词自动提交':'对白足够后自动提交');
+    if(!take.composing && count>=18 && now-take.changed>=1100 &&
+        new Set(parts.map(s=>s.toLowerCase())).size>=10) submitListen();
+  }
+  $('listen').onclick=()=>{
+    const id=readyId();
+    if(!id || listening || pending) return;
+    clearListen();
+    const start=performance.now();
+    listening={id,start,first:start+1000,changed:start,composing:false,timer:setInterval(updateListen,250)};
+    $('listenIntro').hidden=true;
+    $('listenInput').hidden=false;
+    words.focus(); // Keep focus in the tap handler for the iPhone keyboard.
+    renderListen();
+    updateListen();
+  };
+  words.oninput=e=>{
+    if(!listening) { words.value=''; return; }
+    const now=performance.now(), count=tokens().length;
+    if(count && !listening.seen) {
+      listening.seen=true;
+      if(count<=3) listening.first=Math.max(listening.start,now-800);
+    }
+    listening.changed=now;
+    listening.composing=!!e.isComposing;
+    updateListen();
+  };
+  words.addEventListener('compositionend',()=>{
+    if(listening) { listening.composing=false; listening.changed=performance.now(); }
+  });
+  $('cancelListen').onclick=()=>{ clearListen(); renderListen(); };
+  $('submitWords').onclick=submitListen;
+  $('listenCard').addEventListener('toggle',()=>{
+    if(!$('listenCard').open) { clearListen(); renderListen(); }
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) { clearListen(); playback={}; renderListen(); }
+    else if(paired) send('status',true);
+  });
   function list(id,items,command) {
     const box=$(id);
     const labels=Array.isArray(items) ? items : [];
@@ -199,6 +410,10 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
     box.scrollTop=0;
   }
   function resetFollow() {
+    clearListen();
+    playback={};
+    $('listenCard').hidden=true;
+    $('listenCard').open=false;
     $('query').value='';
     $('local').open=false;
     $('choices').textContent=''; $('files').textContent='';
@@ -208,6 +423,7 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
   function disconnect(message='') {
     generation++;
     clearInterval(polling);
+    clearNudge();
     paired=false; code='';
     $('pin').value=''; $('time').value=''; $('file').value='';
     $('panel').hidden=true; $('disconnect').hidden=true; $('login').hidden=false;
@@ -217,10 +433,15 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
   }
   function showFollow(data) {
     const online=!!data.online;
-    $('mac').textContent=online?'Mac 已连接':'Mac 未连接';
+    const oldId=playback.listenId;
+    playback=data;
+    if(oldId!==data.listenId || !readyId()) clearListen();
+    renderListen();
+    const peer=data.direct?'Apple TV':'Mac';
+    $('mac').textContent=peer+(online?' 已连接':' 未连接');
     $('mac').className=online?'ready':'';
     $('connected').disabled=!online;
-    const sync=data.sync || (online?'等待 Apple TV 播放影片':'正在等待 Mac 连接电视');
+    const sync=data.sync || (online?'等待 Apple TV 播放影片':'正在等待 '+peer+' 连接');
     if($('sync').textContent!==sync) $('sync').textContent=sync;
     const pos=Number.isFinite(data.pos) && data.pos>=0 ? data.pos : null;
     const end=Number.isFinite(data.end) && data.end>0 ? data.end : null;
@@ -228,12 +449,55 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
     $('movieEnd').textContent=end===null?'--:--':clock(end);
     $('movieProgress').max=end||1;
     $('movieProgress').value=end && pos!==null ? pos : 0;
-    $('current').textContent=data.loaded?'当前字幕 · '+(data.label||'已载入'):'尚未载入字幕';
+    $('current').textContent=data.loaded?(data.provider||'当前字幕')+' · '+(data.label||'已载入'):'尚未载入字幕';
     list('choices',online?data.choices:[],'choose');
     list('files',online?data.files:[],'bind');
     $('fileHint').textContent=$('files').children.length
       ?'点选后为当前影片记住这份字幕。'
-      :online?'未找到 SRT 文件，可刷新重试。':'等待 Mac 连接。';
+      :online?'未找到 SRT 文件，可刷新重试。':'等待 '+peer+' 连接。';
+  }
+  let nudgeTimer=0, nudgeNote='';
+  function clearNudge() {
+    clearTimeout(nudgeTimer);
+    nudgeNote='';
+  }
+  function setText(id,value) {
+    if($(id).textContent!==value) $(id).textContent=value;
+  }
+  function timing(data) {
+    const auto=!!data.auto, ms=data.offsetMs;
+    const measured=auto && data.online && data.loaded && Number.isInteger(ms);
+    const ready=!!data.loaded && (!auto || (data.online && (!data.direct || measured)));
+    $('nudge').hidden=!auto && !data.loaded;
+    $('timingButtons').disabled=!ready;
+    const cmd=auto?'offset':'step';
+    $('timingButtons').querySelectorAll('[data-cmd]').forEach(b=>{
+      const parts=b.dataset.cmd.split(':');
+      if(parts[0]!==cmd) b.dataset.cmd=cmd+':'+parts[1];
+    });
+    if(!ready || !auto) clearNudge();
+    const saved=measured && data.timingSaved;
+    const label=!ready?'':!auto?'手动播放':saved?'✓ 已保存':measured?'本次播放':'自动跟随';
+    setText('timingNote',nudgeNote || label);
+    $('timingNote').className=nudgeNote?'pending':saved?'saved':'';
+    setText('direction',measured?(ms<0?'延后':ms>0?'提前':''):'');
+    setText('unit',measured?'秒':'');
+    const value=measured?(Math.abs(ms)/1000).toFixed(3).replace(/(\.\d+?)0+$/,'$1'):
+      !auto?'按对白调整':!data.online?'等待连接':!data.loaded?'等待载入字幕':
+      data.direct?'等待正片进度':'按对白调整';
+    setText('seconds',value);
+    $('offset').className=!measured?'waiting':ms<0?'late':ms>0?'early':'';
+  }
+  function nudge(cmd) {
+    if($('timingButtons').disabled || !paired) return;
+    if(listening || pending) { clearListen(); renderListen(); }
+    if(cmd.startsWith('offset:')) {
+      const delta=Number(cmd.slice(7));
+      nudgeNote=(delta<0?'延后 ':'提前 ')+Math.abs(delta)/1000+' 秒…';
+      setText('timingNote',nudgeNote);
+      $('timingNote').className='pending';
+    }
+    send(cmd);
   }
   function show(data) {
     if(!paired) {
@@ -244,6 +508,7 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
       },2000);
     }
     $('status').textContent='电视已连接';
+    timing(data);
     $('manual').hidden=!!data.auto;
     $('tip').textContent=data.auto?'影片用 Apple TV 遥控器控制，这里只调整字幕。':manualTip;
     if(data.auto) {
@@ -262,6 +527,10 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
     busy++;
     queue=queue.then(async () => {
       if(id!==generation || !code) return;
+      if(typeof body==='function') {
+        body=body();
+        if(!body) return;
+      }
       if(!auto) tell('');
       const file=typeof body!=='string';
       if(file) $('status').textContent='发送中…';
@@ -281,12 +550,22 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
         const data=await res.json();
         if(id!==generation) return;
         if(!res.ok || !data.ok) {
+          if(!file && body.startsWith('offset:')) { clearNudge(); timing(playback); }
           const msg=data.message || '操作失败，请重试。';
           if(!paired || auto || res.status===401 || res.status===403) disconnect(msg);
-          else { $('status').textContent='电视已连接'; tell(msg); }
+          else { $('status').textContent='电视已连接'; tell(msg); renderListen(); }
           return;
         }
         if(typeof data.auto==='boolean'||!paired||!$('manual').hidden) show(data);
+        // The direct player queues offsets. Re-read the real total after
+        // its next tick, coalescing taps without replaying any adjustment.
+        if(!file && body.startsWith('offset:')) {
+          clearTimeout(nudgeTimer);
+          nudgeTimer=setTimeout(()=>{
+            nudgeNote='';
+            if(id===generation && paired && !document.hidden) send('status',true);
+          },850);
+        }
         if(!file && body.startsWith('bind:')) $('local').open=false;
       } catch (_) {
         if(id===generation) disconnect('连接中断，请确认电视端遥控已开启，并在同一网络下重新配对。');
@@ -315,7 +594,9 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
     $('query').blur();
   };
   window.addEventListener('pagehide',()=>disconnect());
-  document.querySelectorAll('[data-cmd]').forEach(b=>{b.onclick=()=>send(b.dataset.cmd);});
+  document.querySelectorAll('[data-cmd]').forEach(b=>{
+    b.onclick=()=>b.closest('#timingButtons')?nudge(b.dataset.cmd):send(b.dataset.cmd);
+  });
   $('choose').onclick=()=>$('file').click();
   $('file').onchange=()=>{
     const f=$('file').files[0]; $('file').value='';

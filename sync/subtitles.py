@@ -5,12 +5,12 @@ import re
 import unicodedata
 
 from opencc import OpenCC
+from movie_timing import max_release
 
 
 _LANG = {"zho": 0, "zhe": 1, "zht": 2, "zhc": 3}
 _EP = re.compile(r"(?<![a-z0-9])(?:s(\d{1,3})[ ._-]*e(\d{1,4})|(\d{1,2})x(\d{1,3}))(?!\d)", re.I)
 _RANGE = re.compile(r"(?<![a-z0-9])(?:s\d{1,3}[ ._-]*e\d{1,4}|\d{1,2}x\d{1,3})(?:[ ._-]*e|[ ]*[-–+&][ ]*(?:e|x)?)[0-9]{1,3}(?![a-z0-9])", re.I)
-_HMAX = re.compile(r"(?<![a-z0-9])(?:hmax|hbo[ ._-]*max|max)(?![a-z0-9])", re.I)
 _WEB = re.compile(r"(?<![a-z])web(?:[ ._-]*(?:dl|rip))?(?![a-z])", re.I)
 _TW = re.compile(r"(?<![a-z])(?:tw|cht|zh[-_.]?tw|hant)(?![a-z])|繁體|繁体", re.I)
 _BAD_RELEASE = re.compile(r"(?<![a-z])(?:camrip|hdcam|telesync|cam|trailer|sample|forced|signs[ ._-]*only)(?![a-z])|仅外语|強制字幕|强制字幕", re.I)
@@ -24,6 +24,16 @@ def _number(value) -> int | None:
     if isinstance(value, str) and re.fullmatch(r"[0-9]{1,6}", value):
         return int(value)
     return -1
+
+
+def _language(row, desc):
+    return max(_LANG[row["lang"]], 2 if _TW.search(desc) else 0)
+
+
+def preferred_max(row: dict) -> bool:
+    """Only short-circuit the search for a validated simplified or bilingual match."""
+    desc = " ".join(row.get(k) or "" for k in ("subtitleFileName", "movieReleaseName", "releaseFormat"))
+    return _language(row, desc) <= 1 and max_release(row)
 
 
 def ranked(rows: list[dict], season: int | None = None, episode: int | None = None) -> list[dict]:
@@ -64,8 +74,8 @@ def ranked(rows: list[dict], season: int | None = None, episode: int | None = No
                 continue
             if fields != expected and expected not in ids:
                 continue
-        language = max(_LANG[lang], 2 if _TW.search(desc) else 0)
-        source = 0 if _HMAX.search(desc) else 1 if _WEB.search(desc) else 2
+        language = _language(row, desc)
+        source = 0 if max_release(row) else 1 if _WEB.search(desc) else 2
         fps = _number(row.get("fpsMilli"))
         rate = 0 if fps in (23976, 24000) else 1 if not fps else 2
         # A matching web master with separate bilingual lines beats a different

@@ -12,6 +12,8 @@ venv/
 .pytest_cache/
 .ruff_cache/
 config.json
+calibration.json
+*.shortcut
 associations.*
 .agent*
 .television
@@ -38,3 +40,10 @@ dist/
 out/
 runtime/
 字幕库/
+
+# Local Android toolchain and generated files
+.gradle/
+.kotlin/
+local.properties
+android/.venv-build/
+*.aab

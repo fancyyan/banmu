@@ -15,11 +15,12 @@ case "$cmd" in
   ./banmu status      查看状态和字幕库位置
   ./banmu run         前台同步，先 stop，按 Ctrl-C 退出
   ./banmu download    搜索并下载字幕到本机字幕库
+  ./banmu opensubtitles [set|status|check|remove]   配置或管理 OpenSubtitles.com API Key
   ./banmu uninstall   注销服务并移除程序，保留字幕、配置和钥匙串配对记录
   ./banmu test        在隔离环境运行模拟测试
 EOF
     exit 0 ;;
-  setup|start|stop|status|uninstall|run|download|test) ;;
+  setup|start|stop|status|uninstall|run|download|opensubtitles|test) ;;
   *) echo '未知命令，请运行 ./banmu help' >&2; exit 2 ;;
 esac
 unset PYTHONPATH PYTHONHOME
@@ -56,5 +57,9 @@ if [[ ! -x "$py" ]]; then
     echo '伴幕未安装。'; exit
   fi
   echo '请先运行 ./banmu setup。' >&2; exit 1
+fi
+if [[ "$cmd" == opensubtitles ]]; then
+  shift
+  exec "$py" -B "$root/sync/os_key.py" "$@"
 fi
 exec "$py" -B "$root/sync/manage.py" "$cmd"

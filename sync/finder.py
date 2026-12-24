@@ -1,11 +1,13 @@
-"""Lookup and download subtitles, using public, unauthenticated HTTPS endpoints."""
+"""Lookup and download subtitles from public and optional authenticated sources."""
 from __future__ import annotations
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from functools import lru_cache
 from urllib.parse import quote, urlencode, urlsplit
 import json, os, re, tempfile, time
 import requests
+import os_provider
 from remote import LIB
 from catalog import key, subtitle
 
@@ -14,8 +16,9 @@ CM_LIVE='cinemeta-live.strem.io'
 TS='api.thesubtitledb.org'
 OS='opensubtitles-v3.strem.io'
 IMDB=r'tt[0-9]{7,10}'
-ABOUT='影片信息由 Cinemeta 提供。字幕来源为 The Subtitle DB (https://thesubtitledb.org) 和 OpenSubtitles v3 (Stremio)。'
+ABOUT='影片信息由 Cinemeta 提供。可选接入 OpenSubtitles.com。其他字幕来源为 The Subtitle DB (https://thesubtitledb.org) 和 OpenSubtitles v3 (Stremio)。'
 class LookupFailure(Exception):pass
+class SourceUnavailable(LookupFailure):pass
 
 def plain(value):
     return ''.join(c for c in str(value) if c.isprintable()).strip()[:130]
@@ -45,19 +48,22 @@ def get(url, *, file=False, _storage=False, _live=False):
                     if urlsplit(target).netloc!='files.thesubtitledb.org':
                         raise LookupFailure('下载地址未通过检查')
                     return get(target,file=True,_storage=True)
-                if r.status_code==429:raise LookupFailure('字幕来源暂时限流，请稍后再试')
+                if r.status_code==429:raise SourceUnavailable('字幕来源暂时限流，请稍后再试')
+                if r.status_code>=500:raise SourceUnavailable("来源暂不可用")
                 if r.status_code!=200:raise LookupFailure('来源暂不可用或没有该条目')
                 if int(r.headers.get("Content-Length") or 0)>cap:raise LookupFailure('文件过大')
                 data=bytearray()
                 for block in r.iter_content(32768):
-                    if len(data)+len(block)>cap or time.monotonic()-start>18:
-                        raise LookupFailure("响应过大或超时")
+                    if time.monotonic()-start>18:raise SourceUnavailable("来源响应超时")
+                    if len(data)+len(block)>cap:raise LookupFailure("响应过大")
                     data.extend(block)
         if file:return bytes(data)
         obj=json.loads(data)
         if not isinstance(obj,dict):raise ValueError
         return obj
-    except (requests.RequestException,ValueError,TypeError,RecursionError,OverflowError):
+    except requests.RequestException:
+        raise SourceUnavailable("网络异常，请稍后重试") from None
+    except (ValueError,TypeError,RecursionError,OverflowError):
         raise LookupFailure('网络或来源格式异常，请稍后重试') from None
 
 @dataclass(frozen=True)
@@ -235,38 +241,76 @@ class Result:
     provider:str
     cues:int
 
+# The TV adapter supplies a publisher for its single-process private library.
+_publish_new = os.link
+
 def save_new(path,data):
     # Publish atomically on the same volume without replacing any existing file.
     path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent,prefix='.banmu-',delete=False) as tmp:
         try:
             tmp.write(data);tmp.flush()
-            os.link(tmp.name,path)
+            _publish_new(tmp.name,path)
         except FileExistsError:
             if not subtitle(path):raise LookupFailure('存在同名文件，已保留原文件')
         finally:
             Path(tmp.name).unlink(missing_ok=True)
 
+def _candidates(f,api_key,errors):
+    """Keep download authority tied to the search that produced the candidate."""
+    from subtitles import preferred_max,ranked
+    direct=None
+    if api_key:
+        try:
+            rows=ranked(os_provider.search(f,api_key),f.season,f.episode)
+            if rows:direct=rows[0]
+        except (os_provider.ProviderError,LookupFailure,ValueError,KeyError,TypeError,AttributeError):
+            errors.append(LookupFailure("OpenSubtitles.com 暂不可用"))
+    if direct and preferred_max(direct):
+        yield True,direct
+        # A failed ticket or invalid file has already used our one attempt.
+        direct=None
+
+    # Search public metadata concurrently. Preserve source order on equal
+    # scores regardless of which request finishes first. Files stay serial.
+    pool=[direct] if direct else []
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        sources=(opensubs,) if f.tag else (tsdb,opensubs)
+        searches=[executor.submit(source,f) for source in sources]
+        for search in searches:
+            try:pool.extend(search.result())
+            except (LookupFailure,TypeError,KeyError,AttributeError,ValueError) as exc:
+                errors.append(exc)
+    for row in ranked(pool,f.season,f.episode):
+        # An untrusted public response might also contain a file_id or source.
+        yield row is direct,row
+
 def fetch(f,duration=None,folder=LIB):
-    from subtitles import ranked,prepare
+    from subtitles import prepare
     if not compatible(f,duration):raise LookupFailure('片长与影片版本不符，请核对年份和片名')
     path=folder/f.filename
     if path.exists() or path.is_symlink():
         if subtitle(path):return Result(path,"本地字幕库",path.read_bytes().count(b'-->'))
         raise LookupFailure('已存在同名文件，未覆盖，请先核对文件')
     errors=[]
-    for source in (tsdb,opensubs):
-        try:rows=ranked(source(f),season=f.season,episode=f.episode)
-        except (LookupFailure,TypeError,KeyError,AttributeError,ValueError) as exc:
-            errors.append(exc);continue
-        for row in rows[:3]:
-            try:
-                data=prepare(get(row['url'],file=True),row,duration=duration or f.runtime)
-                save_new(path,data)
-                return Result(path,row['source'],data.count(b'-->'))
-            except (LookupFailure,ValueError,KeyError,TypeError,UnicodeError) as exc:
-                errors.append(exc)
-                if isinstance(exc,LookupFailure) and '限流' in str(exc):break
+    api_key=os_provider.get_key()
+    attempts={}
+    for direct,row in _candidates(f,api_key,errors):
+        provider="OpenSubtitles.com" if direct else row['source']
+        if attempts.get(provider,0)>=3:continue
+        attempts[provider]=attempts.get(provider,0)+1
+        try:
+            raw=os_provider.download(row["file_id"],api_key) if direct else get(row['url'],file=True)
+            data=prepare(raw,row,duration=duration or f.runtime)
+        except os_provider.ProviderError:
+            errors.append(LookupFailure("OpenSubtitles.com 暂不可用"))
+            continue
+        except (LookupFailure,ValueError,KeyError,TypeError,AttributeError) as exc:
+            errors.append(exc)
+            if isinstance(exc,SourceUnavailable):attempts[provider]=3
+            continue
+        save_new(path,data)
+        return Result(path,provider,data.count(b'-->'))
     if errors and all(isinstance(e,LookupFailure) for e in errors):
         raise LookupFailure("来源暂不可用，未改动本地文件，请稍后再试")
     raise LookupFailure('没找到合适的中文字幕，仍可在字幕库里放入自己的 .srt')

@@ -1,6 +1,6 @@
 import unittest
 
-from subtitles import prepare, ranked
+from subtitles import max_release, prepare, ranked
 
 
 def row(name="samplefilm.web-dl.srt", lang="zho", **fields):
@@ -18,6 +18,16 @@ def sample(text="第{}次测试", count=20, encoding="utf-8"):
 
 
 class SubtitleTests(unittest.TestCase):
+    def test_max_release_requires_a_distribution_label(self):
+        for candidate in (row("Film.HMAX.srt"), row(movieReleaseName="Film.HBO Max"),
+                          row(releaseFormat="1080p MAX WEB-DL"), row("Show.S02E05.MAX.srt"),
+                          row("Film.2031.MAX.WEBRip.srt")):
+            self.assertTrue(max_release(candidate), candidate)
+        for candidate in (row("Mad.Max.WEB-DL.srt"), row("Max.2031.WEB-DL.srt"),
+                          row("Mad.Max.srt", releaseFormat="WEB"), row("Film.IMAX.srt"),
+                          row(source="HMAX"), row(movieReleaseName=["HMAX"])):
+            self.assertFalse(max_release(candidate), candidate)
+
     def test_rank_masters_and_languages(self):
         hmax = row("film.HMAX.WEB-DL.srt")
         dual = row("film.HBO.Max.WEB-DL.srt", "zhe")

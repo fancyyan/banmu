@@ -58,6 +58,67 @@ public final class Track {
     public long firstMs() { return cues[0].start; }
     public long endMs() { return lastEnd[cues.length - 1]; }
 
+    /** Immutable snapshots for a local-only dialogue picker. No file or player access. */
+    static final class Dialogue {
+        final long startMs;
+        final String text;
+
+        Dialogue(Cue cue) {
+            startMs = cue.start;
+            String oneLine = cue.text.replaceAll("[\\p{Cc}\\p{Cf}\\p{Z}]+", " ").trim();
+            int count = oneLine.codePointCount(0, oneLine.length());
+            text = count > 54 ? oneLine.substring(0, oneLine.offsetByCodePoints(0, 54)) + "…" : oneLine;
+        }
+    }
+
+    static final class Nearby {
+        final List<Dialogue> lines;
+        final int closest;
+        Nearby(List<Dialogue> lines, int closest) {
+            this.lines = Collections.unmodifiableList(lines);
+            this.closest = closest;
+        }
+    }
+
+    Nearby nearby(long positionMs, long offsetMs) {
+        ArrayList<Dialogue> lines = new ArrayList<>();
+        if (positionMs < 0 || positionMs > 86400000L || offsetMs < -300000 || offsetMs > 300000)
+            return new Nearby(lines, -1);
+        long target = positionMs + offsetMs;
+        // Also bound the final absolute correction to the calibration store's limit.
+        long begin = Math.max(target - 120000, positionMs - 300000);
+        long end = Math.min(target + 120000, positionMs + 300000);
+        int lo = 0, hi = cues.length;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (cues[mid].start < target) lo = mid + 1;
+            else hi = mid;
+        }
+        // Expand around the insertion point, limiting allocations for dense SRTs.
+        int left = lo, right = lo;
+        while (right - left < 121) {
+            boolean earlier = left > 0 && cues[left - 1].start >= begin;
+            boolean later = right < cues.length && cues[right].start <= end;
+            if (!earlier && !later) break;
+            if (earlier && (!later || target - cues[left - 1].start <= cues[right].start - target))
+                left--;
+            else right++;
+        }
+        int closest = -1;
+        long distance = Long.MAX_VALUE;
+        for (int i = left; i < right; i++) {
+            Dialogue line = new Dialogue(cues[i]);
+            if (line.text.isEmpty()) continue;
+            long delta = Math.abs(line.startMs - target);
+            if (delta < distance) {
+                closest = lines.size();
+                distance = delta;
+            }
+            lines.add(line);
+        }
+        return new Nearby(lines, closest);
+    }
+
     /** Intervals include the start and exclude the end. Seeks can go either way. */
     public String textAt(long positionMs) {
         // First possible active cue, including one spanning several shorter cues.
