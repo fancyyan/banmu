@@ -499,10 +499,21 @@ public final class Screen extends Service {
                 }
                 if(!secure && automatic){
                     response.put("sync",syncNote());
-                    if(online() && directMode){
-                        for(String field : new String[]{"provider","speechState","canListen","listenId",
-                                "movieReview","offsetMs","timingSaved","paused"})
-                            if(panel.has(field))response.put(field,panel.opt(field));
+                    if(directMode){
+                        // Only the paired phone sees the media clock. Engine
+                        // relies on the raw SRT clock in the secure response.
+                        boolean live=online() && panel.has("mediaPosMs");
+                        boolean active=live && track!=null && panel.optBoolean("trackActive");
+                        response.put("trackActive",active).put("loaded",active)
+                                .put("label",active?label:"").put("playing",active && clock.playing)
+                                .put("pos",live?panel.optLong("mediaPosMs"):0)
+                                .put("end",live?panel.optLong("mediaDurationMs"):0);
+                        if(live){
+                            for(String field : new String[]{"mediaPosMs","mediaDurationMs","paused",
+                                    "provider","speechState","canListen","listenId","movieReview",
+                                    "offsetMs","timingSaved"})
+                                if(panel.has(field))response.put(field,panel.opt(field));
+                        }
                     }
                     if(online())response.put("choices",panel.optJSONArray("choices")).put("files",panel.optJSONArray("files"));
                 }
@@ -532,6 +543,9 @@ public final class Screen extends Service {
             if(!source.matches("OpenSubtitles[.]com|OpenSubtitles v3|The Subtitle DB|本地字幕库"))source="unknown";
             out.println("source="+source+" speech="+panel.optString("speechState","idle")+
                 " ready="+panel.optBoolean("canListen")+" remote="+(remote!=null)+" hint="+(pairingHint!=null));
+            out.println("mediaLive="+(online() && panel.has("mediaPosMs"))+
+                " trackActive="+(online() && track!=null && panel.optBoolean("trackActive"))+
+                " choices="+(panel.has("choices")?panel.optJSONArray("choices").length():0));
             String pin=direct.importPin();
             if(!pin.isEmpty())out.println("importPin="+pin);
         }

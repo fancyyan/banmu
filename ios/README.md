@@ -1,8 +1,8 @@
 # 伴幕收音 3
 
-[下载已签名的空白模板](https://github.com/fancyyan/banmu/releases/download/v0.4.0-beta5/Banmu-Listen-3.shortcut) · [手动校时](../docs/ANDROID.md#timing)
+[下载已签名的空白模板](https://github.com/fancyyan/banmu/releases/download/v0.4.0-beta6/Banmu-Listen-3.shortcut) · [手动校时](../docs/ANDROID.md#timing)
 
-这是适用于伴幕直连 v0.4.0-beta5 的可选实验功能，兼容 beta4 网页遥控。现场收音和转写可能不准确，匹配还取决于英文参考字幕。电影正常播放时仍由电视先自动校时。字幕有偏差且没有可靠的 Max 参考时，点一次指令，让 iPhone 录 12 秒环境音，并调用系统「转写音频」。不需要启动键盘听写。
+这是适用于伴幕直连 v0.4.0-beta6 的可选实验功能，兼容 beta4 网页遥控。现场收音和转写可能不准确，匹配还取决于英文参考字幕。电影正常播放时仍由电视先自动校时。字幕有偏差且没有可靠的 Max 参考时，点一次指令，让 iPhone 录 12 秒环境音，并调用系统「转写音频」。不需要启动键盘听写。
 
 ## 已经装过旧版
 

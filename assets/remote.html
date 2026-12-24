@@ -126,7 +126,17 @@ summary{padding:11px 0;cursor:pointer;color:var(--mint);font-weight:500}
 #now .clock small{font-size:15px}
 #now progress{height:4px}
 #now .clock{margin:10px 0 5px}
+#mediaState{margin-right:auto;color:var(--sub);font-size:13px}
 #now #current{font-size:13px;margin-bottom:12px}
+#panel.lookup{display:grid;grid-template-columns:minmax(0,1fr)}
+.lookup .adjust{order:1;margin-top:0}
+.lookup #nudge{order:1;margin:0 0 12px}
+.lookup #nudge.compact{order:0;margin:12px 0 0}
+.compact #timingButtons{display:none}
+.compact .readout{margin:6px 0 0}
+.lookup #offset.waiting{min-height:0}
+.lookup #connected section{display:flex;flex-direction:column}
+.lookup #choices:not(:empty){order:-1;margin:-9px 0 16px}
 #seek{margin-top:10px}
 #status{font-size:13px}
 #disconnect{padding-right:0}
@@ -217,7 +227,7 @@ footer{font-size:12px}
     <section id="now">
       <div class="title"><h2>自动跟随</h2><span id="mac">等待连接</span></div>
       <p id="sync" role="status"></p>
-      <div class="clock"><strong id="moviePos">00:00</strong><small id="movieEnd">00:00</small></div>
+      <div class="clock"><strong id="moviePos">--:--</strong><span id="mediaState" hidden></span><small id="movieEnd">--:--</small></div>
       <progress id="movieProgress" aria-label="影片进度" max="1" value="0"></progress>
       <small id="current"></small>
       <div class="row"><button data-cmd="mute">本次关字幕</button><button data-cmd="resumeAuto">恢复字幕</button></div>
@@ -275,6 +285,16 @@ footer{font-size:12px}
     const s = Math.floor(Math.max(0,ms)/1000);
     return (s >= 3600 ? Math.floor(s/3600)+':' : '')+pad(Math.floor(s/60)%60)+':'+pad(s%60);
   }
+  // A previous SRT can remain loaded after the Apple TV switches films.
+  function mediaPosition(data) {
+    return data.online && Number.isSafeInteger(data.mediaPosMs) && data.mediaPosMs>=0 ? data.mediaPosMs : null;
+  }
+  function hasTrack(data) {
+    return data.direct ? mediaPosition(data)!==null && data.trackActive===true : !!data.loaded;
+  }
+  function hasChoices(data) {
+    return data.online && Array.isArray(data.choices) && data.choices.length>0;
+  }
   let code='', paired=false, generation=0, polling=0, queue=Promise.resolve(), busy=0;
   const manualTip=$('tip').textContent;
   let playback={}, listening=null, pending=null, listenMessage='';
@@ -284,7 +304,7 @@ footer{font-size:12px}
     return (text.match(/[a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)*/g)||[]).slice(0,96);
   }
   function readyId() {
-    return paired && !document.hidden && playback.direct && playback.online && playback.canListen &&
+    return paired && !document.hidden && playback.direct && hasTrack(playback) && playback.canListen &&
       !playback.paused && playback.movieReview!=='checking' &&
       playback.speechState!=='checking' && /^[a-f0-9]{16}$/.test(playback.listenId) ? playback.listenId : '';
   }
@@ -303,17 +323,18 @@ footer{font-size:12px}
     const data=playback;
     $('listenCard').hidden=!data.direct;
     if(!data.direct) return;
-    const checking=data.speechState==='checking' || !!pending;
+    const active=hasTrack(data);
+    const checking=active && (data.speechState==='checking' || !!pending);
     const speech={matched:'对白已匹配',failed:'未匹配',cancelled:'已取消'};
     const movie={checking:'电视自动核对中',matched:'电视已自动校时'};
-    const state=listening?'英文听写':checking?'正在核对对白':speech[data.speechState]||movie[data.movieReview]||'';
+    const state=!active?'':listening?'英文听写':checking?'正在核对对白':speech[data.speechState]||movie[data.movieReview]||'';
     if($('review').textContent!==state) $('review').textContent=state;
     $('listenCard').classList.toggle('working',!!listening || checking);
     $('listen').disabled=!readyId() || checking;
     $('listen').textContent=checking?'正在校时…':'开始一次校时';
     const intro='对白开始时点下方按钮，再点英文键盘的麦克风。伴幕不录音，只向配对电视发送英文文字。';
     $('listenHint').textContent=checking?'请保持影片播放，结果会显示在上方。':
-      !data.online?'等待 Apple TV 连接。':data.paused?'请先继续播放影片。':
+      !data.online?'等待 Apple TV 连接。':!active?'播放影片并载入字幕后可用。':data.paused?'请先继续播放影片。':
       data.movieReview==='checking'?'电视正在自动校时，请稍候。':
       !readyId()?'播放支持校时的影片并载入字幕后可用。':
       (listenMessage || (data.speechState==='failed'?'请换一段清晰的对白重试。':''))+intro;
@@ -441,15 +462,19 @@ footer{font-size:12px}
     $('mac').textContent=peer+(online?' 已连接':' 未连接');
     $('mac').className=online?'ready':'';
     $('connected').disabled=!online;
-    const sync=data.sync || (online?'等待 Apple TV 播放影片':'正在等待 '+peer+' 连接');
-    if($('sync').textContent!==sync) $('sync').textContent=sync;
-    const pos=Number.isFinite(data.pos) && data.pos>=0 ? data.pos : null;
-    const end=Number.isFinite(data.end) && data.end>0 ? data.end : null;
+    const pos=data.direct ? mediaPosition(data) : Number.isFinite(data.pos) && data.pos>=0 ? data.pos : null;
+    const duration=data.direct ? (pos===null ? null : data.mediaDurationMs) : data.end;
+    const end=Number.isFinite(duration) && duration>0 ? duration : null;
+    const sync=data.direct && pos!==null?'已获取影片进度':online?'等待 Apple TV 播放影片':'正在等待 '+peer+' 连接';
+    setText('sync',data.sync || sync);
+    $('mediaState').hidden=!data.direct || pos===null;
+    setText('mediaState',data.paused?'已暂停':'影片进度');
     $('moviePos').textContent=pos===null?'--:--':clock(pos);
     $('movieEnd').textContent=end===null?'--:--':clock(end);
+    $('movieProgress').hidden=!!data.direct && !end;
     $('movieProgress').max=end||1;
     $('movieProgress').value=end && pos!==null ? pos : 0;
-    $('current').textContent=data.loaded?(data.provider||'当前字幕')+' · '+(data.label||'已载入'):'尚未载入字幕';
+    $('current').textContent=hasTrack(data)?(data.provider||'当前字幕')+' · '+(data.loaded && data.label || '已载入'):'尚未载入字幕';
     list('choices',online?data.choices:[],'choose');
     list('files',online?data.files:[],'bind');
     $('fileHint').textContent=$('files').children.length
@@ -464,10 +489,25 @@ footer{font-size:12px}
   function setText(id,value) {
     if($(id).textContent!==value) $(id).textContent=value;
   }
+  function timingHint(data) {
+    if(!data.auto) return '按对白调整';
+    if(!data.online) return '等待连接';
+    if(!data.direct) return data.loaded?'按对白调整':'等待载入字幕';
+    if(hasChoices(data)) return '请选择影片版本';
+    if(data.sync==='正在查找中文字幕') return '正在查找字幕';
+    if(mediaPosition(data)===null) return '等待正片进度';
+    if(data.sync==='已关闭字幕，选择恢复自动') return '字幕已关闭';
+    return hasTrack(data)?'等待校时数据':'请选择或搜索字幕';
+  }
   function timing(data) {
     const auto=!!data.auto, ms=data.offsetMs;
-    const measured=auto && data.online && data.loaded && Number.isInteger(ms);
-    const ready=!!data.loaded && (!auto || (data.online && (!data.direct || measured)));
+    const track=auto?hasTrack(data):!!data.loaded;
+    const measured=auto && data.online && track && Number.isInteger(ms);
+    const ready=track && (!auto || (data.online && (!data.direct || measured)));
+    const lookup=auto && data.direct && (!ready || hasChoices(data));
+    $('panel').classList.toggle('lookup',!!lookup);
+    $('nudge').classList.toggle('compact',!!lookup && !ready);
+    setText('timingTitle',lookup && !ready?'字幕状态':'字幕校时');
     $('nudge').hidden=!auto && !data.loaded;
     $('timingButtons').disabled=!ready;
     const cmd=auto?'offset':'step';
@@ -482,9 +522,7 @@ footer{font-size:12px}
     $('timingNote').className=nudgeNote?'pending':saved?'saved':'';
     setText('direction',measured?(ms<0?'延后':ms>0?'提前':''):'');
     setText('unit',measured?'秒':'');
-    const value=measured?(Math.abs(ms)/1000).toFixed(3).replace(/(\.\d+?)0+$/,'$1'):
-      !auto?'按对白调整':!data.online?'等待连接':!data.loaded?'等待载入字幕':
-      data.direct?'等待正片进度':'按对白调整';
+    const value=measured?(Math.abs(ms)/1000).toFixed(3).replace(/(\.\d+?)0+$/,'$1'):timingHint(data);
     setText('seconds',value);
     $('offset').className=!measured?'waiting':ms<0?'late':ms>0?'early':'';
   }

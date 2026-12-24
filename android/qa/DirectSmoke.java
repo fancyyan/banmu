@@ -179,6 +179,11 @@ public final class DirectSmoke extends Instrumentation {
         await("first", () -> visible("测试1"));
         exec("playback = (1, 'Paused', 6)");
         await("pause", () -> field(screen, "overlay") == null && !(Boolean)field(field(screen,"clock"),"playing"));
+        await("paused-media-clock", () -> {
+            JSONObject panel=(JSONObject)field(screen,"panel");
+            return panel.optBoolean("paused") && panel.optBoolean("trackActive")
+                && panel.optLong("mediaPosMs")==6000 && panel.optLong("mediaDurationMs")==50000;
+        });
         exec("playback = (1, 'Playing', 25)");
         await("seek", () -> visible("跳转1"));
         if(transfer){
@@ -189,13 +194,19 @@ public final class DirectSmoke extends Instrumentation {
         await("sealed", () -> vault.contains("key") && !vault.getString("key","").contains("qa-test-value")
                 && !vault.getString("pair","").contains("offline-fixture"));
         exec("playback = (2, 'Playing', 3)");
+        await("new-media-before-download", () -> {
+            JSONObject panel=(JSONObject)field(screen,"panel");
+            return !panel.optBoolean("trackActive") && panel.optLong("mediaPosMs")==3000
+                && panel.optLong("mediaDurationMs")==240000 && !panel.has("offsetMs");
+        });
         await("episode", () -> visible("测试2"));
         exec("if downloads != [2] or len(list(b.settings.LIB.glob('*.srt'))) != 2: raise AssertionError()");
         await("source", () -> "OpenSubtitles.com".equals(((JSONObject)field(screen,"panel")).optString("provider")));
         await("offset", () -> { invoke(screen, "enqueue", "offset:-1000"); return true; });
         await("saved", () -> {
             JSONObject panel=(JSONObject)field(screen,"panel");
-            return panel.optBoolean("timingSaved") && panel.optInt("offsetMs")==-1000;
+            return panel.optBoolean("timingSaved") && panel.optInt("offsetMs")==-1000
+                && panel.optBoolean("trackActive") && panel.optLong("mediaPosMs")==3000;
         });
         await("remove-key", () -> { invoke(direct, "setKey", ""); return true; });
         await("removed", () -> !vault.contains("key"));
@@ -266,6 +277,22 @@ public final class DirectSmoke extends Instrumentation {
         int before=((JSONObject)field(screen,"panel")).getInt("offsetMs");
         request.invoke(screen,gen,"offset:500",null,false);
         await("phone-manual", () -> ((JSONObject)field(screen,"panel")).optInt("offsetMs")==before+500);
+        stage = "phone-media-clock";
+        JSONObject current=new JSONObject((String)request.invoke(screen,gen,"status",null,false));
+        if(!current.getBoolean("trackActive") || current.getLong("mediaDurationMs")!=240000
+                || current.getLong("mediaPosMs")!=current.getLong("pos")
+                || current.getLong("mediaPosMs")<26000 || current.getLong("end")!=240000)
+            throw new AssertionError();
+        exec("catalog.resolve = lambda *args: None\n"+
+             "async def waiting(*args, **kwargs):\n"+
+             "    return dict(state='Paused',app='com.wbd.stream',title='',asset='next',duration=7200,position=0)\n"+
+             "b.apple.read = waiting\n");
+        await("phone-next-movie", () -> ((JSONObject)field(screen,"panel")).optLong("mediaDurationMs")==7200000);
+        JSONObject next=new JSONObject((String)request.invoke(screen,gen,"status",null,false));
+        if(next.getBoolean("loaded") || next.getBoolean("trackActive") || !next.getBoolean("paused")
+                || next.has("offsetMs") || next.has("provider") || next.getLong("mediaPosMs")!=0
+                || next.getLong("end")!=7200000 || next.getLong("pos")!=0)
+            throw new AssertionError();
         await("close-remote", () -> {invoke(screen,"toggleRemote"); return true;});
         stage = "counters";
         exec("if downloads != [2] or calls != dict(pair=1, connect=2, stored=2): raise AssertionError()");

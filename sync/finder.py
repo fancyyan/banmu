@@ -1,7 +1,7 @@
 """Lookup and download subtitles from public and optional authenticated sources."""
 from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from functools import lru_cache
 from urllib.parse import quote, urlencode, urlsplit
@@ -117,17 +117,24 @@ def filmof(m,q):
     if not isinstance(m,dict):return None
     ident=str(m.get('imdb_id') or m.get('id') or '')
     yr=re.match(r'(19|20)\d{2}',str(m.get('year') or m.get('releaseInfo') or ''))
-    name=plain(m.get('name') or '')
-    if m.get('type',q.kind)!=q.kind or not re.fullmatch(IMDB,ident) or not yr or not name:return None
+    name=plain(m['name']) if isinstance(m.get('name'),str) else ''
+    if m.get('type',q.kind)!=q.kind or not re.fullmatch(IMDB,ident) or not yr or not key(name):return None
     if q.year and int(yr[0])!=q.year:return None
-    minutes=re.fullmatch(r'(\d+)\s*min',str(m.get("runtime") or ''))
+    minutes=re.fullmatch(r'([1-9][0-9]{0,3})\s*min',str(m.get("runtime") or ''))
     return Film(name,int(yr[0]),ident,q.season,q.episode,int(minutes[1])*60 if minutes and not m.get('type')=='series' else None)
 
 def detail(f,*,verify=False):
     if f.tag or (f.runtime and not verify):return f
     meta=get(f'https://{CM}/meta/movie/{f.imdb}.json').get("meta",{})
-    row=filmof(meta,Query(f.name,f.year))
-    if not row or row.imdb!=f.imdb:raise LookupFailure("无法核实电影编号")
+    row=filmof(meta,Query(f.name))
+    if not row or row.imdb!=f.imdb or meta.get("id",f.imdb)!=f.imdb:
+        raise LookupFailure("无法核实电影编号")
+    # A premiere and a local release may be in adjacent years. Only reconcile
+    # them for the same ID and title. Keep the catalog year for cached files.
+    if row.year!=f.year:
+        if abs(row.year-f.year)!=1 or title_key(row.name)!=title_key(f.name):
+            raise LookupFailure("无法核实电影年份")
+        row=replace(row,year=f.year)
     return row
 
 def compatible(f,duration):
@@ -135,6 +142,35 @@ def compatible(f,duration):
 
 def title_key(name):
     return key(name.replace("&"," and "))
+
+def match_movies(exact,duration):
+    """Check all namesakes before picking. Limit network work, not matches."""
+    deadline=time.monotonic()+15
+    def verify(f):
+        if time.monotonic()<deadline:
+            try:return detail(f,verify=True)
+            except LookupFailure:pass
+        # Unknown runtime must not eliminate a potential competing version.
+        return replace(f,runtime=None)
+
+    # lookup runs off the playback thread. Preserve catalog order even when
+    # detailed records arrive out of order. Never auto-pick from a prefix.
+    known=[]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        # Submit small batches so even a large catalog can't fill the queue.
+        for start in range(0,len(exact),4):
+            batch=list(pool.map(verify,exact[start:start+4]))
+            known.extend(batch)
+            if start+4<len(exact) and time.monotonic()>=deadline:
+                known.extend(replace(f,runtime=None) for f in exact[start+4:])
+                break
+    name=title_key(exact[0].name)
+    possible=[f for f in known if title_key(f.name)==name and compatible(f,duration)]
+    if len(possible)==1 and possible[0].runtime:
+        return possible[0],known
+    # In the picker, put viable versions ahead of ruled-out aliases.
+    if len(possible)>=8:return None,possible[:8]
+    return None,(possible+[f for f in known if f not in possible])[:8]
 
 @lru_cache(maxsize=12)
 def episode_index(show,year,bucket):
@@ -183,7 +219,10 @@ def lookup(q,duration=None):
     # Only the title goes to the catalog. No device ID, IP, access code or position.
     res=get(f'https://{CM}/catalog/{q.kind}/top/search={quote(q.name,safe="")}.json')
     results={}
-    for row in res.get('metas',[])[:50]:
+    # Scan the full movie response: truncating it before title comparison
+    # could silently drop a remake and turn a tie into a false match.
+    rows=res.get('metas',[])
+    for row in (rows if q.kind=='movie' else rows[:50]):
         f=filmof(row,q)
         if f:results[f.imdb]=f
     candidates=list(results.values())
@@ -198,16 +237,8 @@ def lookup(q,duration=None):
             if title_key(f.name)!=title_key(q.name) or not f.runtime or not compatible(f,duration):
                 return None,[f]+[c for c in candidates if c.imdb!=f.imdb][:7]
         return f,candidates[:8]
-    if 1<len(exact)<=4 and duration and not exact[0].tag:
-        try:
-            known=[detail(f,verify=True) for f in exact]
-            # A search alias can conceal alternate editions and commentary.
-            # Require all still-plausible names to have a verified runtime.
-            names=[f for f in known if title_key(f.name)==title_key(q.name)]
-            same=[f for f in names if compatible(f,duration)]
-            if all(f.runtime for f in names) and len(same)==1:return same[0],known
-            return None,known
-        except LookupFailure:pass
+    if len(exact)>1 and duration and not exact[0].tag:
+        return match_movies(exact,duration)
     return None,(exact or candidates)[:8]
 
 def tsdb(f):

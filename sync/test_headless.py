@@ -137,6 +137,35 @@ class Tests(IsolatedAsyncioTestCase):
         await self.step(movie())
         self.assertEqual(len(self.screen.panels), 2)
 
+    async def test_direct_media_time_is_independent_of_subtitle_state(self):
+        self.screen.local_timing = True
+        self.fake("calibration.identity", return_value="a"*64)
+        self.fake("calibration.load", return_value=-25500)
+        panel = await self.step(movie(position=0))
+        self.assertEqual(panel["mediaPosMs"], 0)
+        self.assertFalse(panel["trackActive"])
+        panel = await self.step(movie(position=60), "bind:1")
+        self.assertTrue(panel["trackActive"])
+        self.assertEqual((panel["mediaPosMs"], panel["mediaDurationMs"]), (60000, 200000))
+        self.assertEqual((self.screen.s["pos"], self.screen.s["end"]), (34500, 105500))
+        new = movie(title="Test Film", asset="new", position=229, duration=7914)
+        panel = await self.step(new)
+        self.assertTrue(self.screen.s["loaded"])  # Previous SRT remains in TV memory.
+        self.assertFalse(panel["trackActive"])
+        self.assertNotIn("offsetMs", panel)
+        self.assertEqual((panel["mediaPosMs"], panel["mediaDurationMs"]), (229000, 7914000))
+        self.session.jobs.choices = [download.Film("Test Film", 2025, "tt1234567")]
+        panel = await self.step(new | dict(position=420, state="Paused"))
+        self.assertTrue(panel["paused"])
+        self.assertIn("选择版本", panel["sync"])
+        self.assertEqual(panel["mediaPosMs"], 420000)
+        self.assertFalse(panel["trackActive"])
+        for sample in [None, movie(state="Stopped")]:
+            panel = await self.step(sample)
+            self.assertNotIn("mediaPosMs", panel)
+            self.assertNotIn("mediaDurationMs", panel)
+            self.assertNotIn("trackActive", panel)
+
     async def test_reconnect_prevents_stale_subtitles(self):
         self.screen.s.update(playing=True, loaded=True)
         await self.step(None)

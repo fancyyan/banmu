@@ -36,7 +36,9 @@
 
 ### 手机遥控页面
 
-准备好 Node.js、Playwright 和 Chromium 后，在仓库根目录运行 `node tests/remote.cjs`。测试用模拟电视响应检查配对、首页按钮、提前与延后、累计时间、手动播放和收起听写时清空输入。它不会连接真实电视。可用 `BANMU_TEST_PREVIEW` 指定一张用于保存手机预览的 PNG 路径。
+准备好 Node.js、Playwright 和 Chromium 后，在仓库根目录运行 `node tests/remote.cjs`。测试用模拟电视响应检查配对、换片选版、进度缺失、暂停与跳转、手动微调和收起听写时清空输入。它不会连接真实电视。用 `BANMU_TEST_PREVIEW` 和 `BANMU_CHOICES_PREVIEW` 分别指定校时和选片预览的 PNG 路径。
+
+直连网页通过 `mediaPosMs` 和 `mediaDurationMs` 显示播放器进度，仅在 `trackActive` 确认当前影片已关联字幕时启用校时。同步引擎通过内部接口单独读取 SRT 时钟。两套时间都以毫秒为单位，手动偏移只影响字幕时钟。换片或失去进度时，网页会清除旧版本的信息。
 
 自动跟随时发送 `offset`，手动播放 SRT 时发送 `step`。正数提前字幕，负数延后字幕。自动跟随模式的调整在下一个同步周期处理，页面从电视返回的 `offsetMs` 和 `timingSaved` 读取实际偏移和保存状态。
 

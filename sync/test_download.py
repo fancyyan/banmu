@@ -53,13 +53,76 @@ class Sources(TestCase):
         entries=dict(metas=[film,other])
         actual=dict(meta=dict(film,runtime="141 min"))
         alternate=dict(meta=dict(other,name="Commentary: One & Two"))
-        with patch.object(finder,'get',side_effect=[entries,actual,alternate]):
+        def response(url):
+            if '/catalog/' in url:return entries
+            if film['id'] in url:return actual
+            if isinstance(alternate,LookupFailure):raise alternate
+            return alternate
+        with patch.object(finder,'get',side_effect=response):
             result,items=finder.lookup(Query("One & Two"),8501)
             self.assertEqual(result.imdb,film["id"])
             self.assertEqual(items[-1].name,"Commentary: One & Two")
-        for detail in [dict(meta=other),dict(meta=dict(other,runtime="140 min")),LookupFailure("missing")]:
-            with patch.object(finder,'get',side_effect=[entries,actual,detail]):
+        for alternate in [dict(meta=other),dict(meta=dict(other,runtime="140 min")),LookupFailure("missing"),
+                          dict(meta=dict(other,name=['invalid'])),dict(meta=dict(other,name='!!!')),
+                          dict(meta=dict(other,imdb_id=film["id"],runtime='90 min')),
+                          dict(meta=dict(other,year=2021,runtime='90 min'))]:
+            with patch.object(finder,'get',side_effect=response):
                 self.assertIsNone(finder.lookup(Query("One and Two"),8501)[0])
+
+    def test_namesakes_large_catalog_and_release_year(self):
+        entries=[dict(id=f'tt{9100000+i}',name='Test Film',type='movie',year=1980+i)
+                 for i in range(12)]
+        records={r['id']:dict(r,runtime='107 min') for r in entries}
+        records[entries[1]['id']]['year']+=1
+        records[entries[2]['id']]['name']='Another Film'
+        winner=entries[10]['id']
+        records[winner]['runtime']='131 min'
+        def response(url):
+            if '/catalog/' in url:return dict(metas=entries)
+            record=records[Path(url).stem]
+            if record is None:raise LookupFailure('timeout')
+            return dict(meta=record)
+        with patch.object(finder,'get',side_effect=response), patch('catalog.local_files',return_value=[]), \
+             patch('download.fetch') as fetch:
+            request=download.automatic(sample(duration=7914))
+            download.perform(request,7914)
+            fetch.assert_called_once_with(Film('Test Film',1990,winner,runtime=7860),7914)
+            fetch.reset_mock()
+            # A similarly timed edition near the end of the catalog blocks
+            # the winner. Both viable editions must fit on the phone.
+            last=entries[-1]['id']
+            for value in [dict(entries[-1],runtime='132 min'),dict(entries[-1]),None]:
+                records[last]=value
+                outcome=download.perform(request,7914)
+                self.assertEqual([c.imdb for c in outcome.choices[:2]],[winner,last])
+                fetch.assert_not_called()
+            self.assertIsNone(finder.lookup(request)[0])
+            selected,_=finder.lookup(Query('Test Film',1981),6420)
+            self.assertEqual((selected.year,selected.runtime),(1981,6420))
+
+    def test_missing_details_are_never_tie_breakers(self):
+        films=[Film('Demo',2000+i,f'tt{9200000+i}',runtime=5400) for i in range(6)]
+        with patch.object(finder,'detail',side_effect=lambda f,verify:f), \
+             patch.object(finder.time,'monotonic',side_effect=[0,1,20,20,20,20,20]):
+            result,choices=finder.match_movies(films,5400)
+            self.assertIsNone(result)
+            self.assertEqual(len(choices),6)
+            self.assertEqual(sum(c.runtime is None for c in choices),5)
+
+    def test_namesake_beyond_first_fifty_prevents_false_match(self):
+        entries=[dict(id=f'tt{9300000+i}',name='Test Film',year=1960+i) for i in range(51)]
+        details={r['id']:dict(r,runtime='90 min') for r in entries}
+        for r in [entries[0],entries[-1]]:
+            details[r['id']]['runtime']='131 min'
+        def response(url):
+            if '/catalog/' in url:return dict(metas=entries)
+            return dict(meta=details[Path(url).stem])
+        with patch.object(finder,'get',side_effect=response):
+            result,choices=finder.lookup(Query('Test Film'),7914)
+            self.assertIsNone(result)
+            self.assertEqual([f.year for f in choices[:2]],[1960,2010])
+            details[entries[0]['id']]['runtime']='95 min'
+            self.assertEqual(finder.lookup(Query('Test Film'),7914)[0].year,2010)
     def test_only_follow_cinemeta_same_record(self):
         from unittest.mock import MagicMock
         path="/meta/movie/tt1234567.json"

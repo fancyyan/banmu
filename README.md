@@ -2,17 +2,26 @@
 
 # 伴幕 Banmu
 
-**在 Apple TV 上用 HBO Max 看原片，让接收 HDMI 画面的安卓电视叠加中文字幕。** 直连版把 Python 和 pyatv 装进电视，能自己找字幕、读进度、跟着换集。日常看剧只用 Apple TV 遥控器，Mac 可以关机。
+**在 Apple TV 上照常看 HBO Max，让安卓电视给画面加上中文字幕。** 伴幕装在接收 HDMI 画面的电视上。配对一次后，用 Apple TV 遥控器选片、暂停、快进或换集，伴幕会根据播放器提供的片名和进度查找、显示和同步中文字幕。
 
-**[下载直连版 APK · v0.4.0-beta5](https://github.com/fancyyan/banmu/releases/download/v0.4.0-beta5/Banmu-Direct-0.4.0-beta5.apk)**　·　[安装指南](docs/ANDROID.md)　·　[更新说明与校验值](https://github.com/fancyyan/banmu/releases/tag/v0.4.0-beta5)　·　[English](docs/EN.md)
+直连版内置 Python 和 pyatv，日常播放无需 Mac 或手机。想边看边调字幕时，手机浏览器就是遥控器。
+
+**[下载直连版 APK · v0.4.0-beta6](https://github.com/fancyyan/banmu/releases/download/v0.4.0-beta6/Banmu-Direct-0.4.0-beta6.apk)**　·　[安装指南](docs/ANDROID.md)　·　[更新说明与校验值](https://github.com/fancyyan/banmu/releases/tag/v0.4.0-beta6)　·　[English](docs/EN.md)
 
 > **先确认电视能叠字。** APK 要装在接 Apple TV 的电视本机。电视需要支持悬浮窗，且允许它显示在 HDMI 画面上。部分电视只允许在系统桌面上显示，建议先做下面的 90 秒测试。
+
+## beta6 更新了什么
+
+- **同名电影自动选版。** 多部电影共用一个片名时，伴幕会核对 IMDb 编号、年份和片长。只要能确定唯一版本，就自动继续找字幕。需要你判断时，候选年份会出现在手机遥控前面。
+- **进度条跟着影片走。** 查找字幕时就能看到 Apple TV 报告的进度。即使把字幕延后 5 秒，影片时间也保持不变。换片后不再显示上一份字幕的时间。
+
+已装直连版的用户可以[直接覆盖更新](docs/ANDROID.md#upgrade)，保留配对、字幕库和校时记录。
 
 ## 选哪个版本
 
 | 版本 | 适用设备 | 如何跟随播放 |
 | --- | --- | --- |
-| [直连版 v0.4.0-beta5](https://github.com/fancyyan/banmu/releases/tag/v0.4.0-beta5) · 预发布 | Android 8 及以上的 ARM 电视，支持 32 位和 64 位 | 电视直接配对 Apple TV，无需 Mac。[使用说明](docs/ANDROID.md) |
+| [直连版 v0.4.0-beta6](https://github.com/fancyyan/banmu/releases/tag/v0.4.0-beta6) · 预发布 | Android 8 及以上的 ARM 电视，支持 32 位和 64 位 | 电视直接配对 Apple TV，无需 Mac。[使用说明](docs/ANDROID.md) |
 | [经典版 v0.3.0](https://github.com/fancyyan/banmu/releases/tag/v0.3.0) · 稳定版 | Android 6 及以上的电视 | 由同网 Mac 在后台同步。只手动播放 SRT 时可单独用电视。[使用说明](docs/SETUP.md) |
 
 两个版本可同时安装，各自保存配对和字幕。切换前先在旧版点「全部关闭」，一次只开一套自动跟随。
@@ -23,7 +32,15 @@
 2. **配对 Apple TV。** 两台设备连同一家庭局域网。回到伴幕，选「开启 Apple TV 直连」，选中设备。可先选「稍后输入」，切到 HDMI 记下四位验证码，再回伴幕输入。
 3. **照常播放。** 看到「Apple TV 已连接」后回到 HBO Max。伴幕先找本地 SRT，再按片名、年份或季集信息检索中文。暂停、快进、回看和换集时，字幕会跟随播放器报告的进度。
 
-没有字幕时，打开「搜索电影或剧集」，输入片名和年份，或输入剧名加 `S02E06`。也可以选择已下载的字幕。OpenSubtitles.com 应用密钥为可选项，未配置时仍可使用其他来源。[字幕源设置与排查](docs/ANDROID.md#sources)
+## 还没出现中文字幕
+
+| 你看到的情况 | 下一步 |
+| --- | --- |
+| 提示「请选择影片版本」 | 在手机上点对应年份，或用电视遥控器打开「选择结果」。看到「已记住本片字幕」后，下次可直接沿用。 |
+| 片名缺失或选错了电影 | 在「查找中文字幕」输入英文片名和年份、IMDb 编号，或剧名加 `S02E06`。也可以选用字幕库中的 SRT。 |
+| 进度显示「--:--」 | 先确认 Apple TV 已连接，回到 HBO Max 播放正片。伴幕收到进度后会自动更新。 |
+
+OpenSubtitles.com 应用密钥为可选项，未配置时仍可使用其他来源。[选片和搜索示例](docs/ANDROID.md#matching) · [字幕源设置与排查](docs/ANDROID.md#sources)
 
 ## 字幕早了还是晚了
 

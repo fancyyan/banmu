@@ -406,15 +406,22 @@ class Session:
         panel = dict(sync=state,
                      film=film, files=[p.name for p in self.files],
                      choices=[download.plain(item.description) for item in self.jobs.choices])
-        if getattr(self.remote, "local_timing", False) and live and path:
-            paused = self.sample.state == "Paused"
+        direct = getattr(self.remote, "local_timing", False)
+        if direct and live:
+            # The SRT clock includes offsets and can still hold the previous
+            # film while a new one is being resolved. Send the actual sample.
+            panel.update(mediaPosMs=self.sample.position * 1000,
+                         mediaDurationMs=self.sample.duration * 1000,
+                         paused=self.sample.state == "Paused",
+                         trackActive=bool(path and self.engine._file == path))
+        if direct and live and path:
             panel.update(speechState=self.speech.phase, listenId=self.speech.token,
                          provider=self.sources.get(path, "本地字幕库"),
                          canListen=bool(self.speech.token and self.movie.phase != "checking"),
-                         paused=paused, timingSaved=self.stored, movieReview=self.movie.phase, offsetMs=self.engine.offset_ms - self.engine.delay_ms,
+                         timingSaved=self.stored, movieReview=self.movie.phase, offsetMs=self.engine.offset_ms - self.engine.delay_ms,
                          timingId=(self.timing_key or "")[:16] if self.engine._file == path else "")
-            if paused:
-                panel["positionMs"] = self.sample.position * 1000
+            if panel["paused"]:
+                panel["positionMs"] = panel["mediaPosMs"]
         if panel != self.panel or monotonic() - self.last_sent >= HEARTBEAT:
             await asyncio.to_thread(self.remote.panel, panel)
             self.panel, self.last_sent = panel, monotonic()

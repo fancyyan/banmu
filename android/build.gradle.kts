@@ -8,8 +8,8 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "io.github.fancyyan.banmu.direct"
-        versionCode = 10
-        versionName = "0.4.0-beta5"
+        versionCode = 11
+        versionName = "0.4.0-beta6"
         minSdk = 26
         targetSdk = 35
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
